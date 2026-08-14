@@ -339,6 +339,40 @@ Part 5 asks for it directly, so it is a checklist item, not an afterthought:
 
 ---
 
+## D-011 — Post-conditions must be *discriminating*
+
+**Found empirically during Phase 2, not designed up front.** Worth recording because
+it constrains the artifact schema and the replay engine, and because the failure it
+causes is silent.
+
+**The bug.** A wait whose predicate was "the member-number field contains `99999`"
+returned instantly — because the value had just been *typed* and the form had not yet
+been submitted. The wait handed back a pre-navigation observation, the caller acted on a
+node that the in-flight navigation then destroyed, and the run continued against a screen
+that no longer existed. Nothing raised. The visible symptom was "the parameter was
+ignored".
+
+**The rule.** A step's `expect`, and a flow's `checkpoint`, must be **false before the
+action and true after it**. A condition already satisfied by the pre-action screen cannot
+witness that the action happened.
+
+**Consequences carried into the design:**
+- The compiler must not synthesise an `expect` that merely restates the input it just
+  typed (the tempting, useless `value_equals` on the field itself).
+- Preferred post-conditions, in order: a *transition* signal (URL change, page-title
+  change, a node that did not exist before), then a *new* text signature, and only then a
+  value assertion — and a value assertion only on a node the action did not itself set.
+- `Surface.wait_until` is the single waiting primitive; there are no sleeps in replay.
+  Every wait is tied to an observable fact so that "deterministic" is not quietly
+  "usually fast enough".
+
+**Related Phase 2 defect, same family.** `_settle()` originally waited for
+`domcontentloaded`, which fires on the parent document *before* the app shell's child
+frames exist. Observing in that window returns a page with no controls — presenting as
+"the element vanished" rather than "you looked too early". Now waits for `load`.
+
+---
+
 ## Open questions (to be answered by later parts, or decided by us)
 
 - [ ] What concrete surface are we implementing against? (Part 1 says "one concrete surface"
