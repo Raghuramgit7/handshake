@@ -1,0 +1,41 @@
+{% extends "_chrome.html" %}
+{% set title = 'Core Banking System - Sign On' %}
+{% block body %}
+<div class="hdr">RIVERBEND CORE &nbsp;|&nbsp; OPERATOR SIGN ON</div>
+
+<table width="100%" border="0" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table border="0" cellpadding="0" cellspacing="0" width="420"><tr><td>
+<div class="panel">
+
+{% if expired %}
+<!-- Session-expiry banner. Replay detects this by page signature, not by a
+     status code: the app 303s to a normal-looking login page mid-flow. -->
+<div class="err" id="{{ control_id('lblExpired') }}">
+  <font color="#990000"><b>Your session has timed out. Please sign on again.</b></font>
+</div>
+{% endif %}
+
+<form method="post" action="/login">
+<table class="frm" border="0" cellpadding="0" cellspacing="0">
+  <tr>
+    <td width="110"><font color="#333333">Operator ID</font></td>
+    <td><input type="text" name="operator" class="txt" size="22"
+               id="{{ control_id('txtOperator') }}"></td>
+  </tr>
+  <tr>
+    <td><font color="#333333">Password</font></td>
+    <td><input type="password" name="password" class="txt" size="22"
+               id="{{ control_id('txtPassword') }}"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="right" style="padding-top:8px">
+      <input type="submit" value="Sign On" class="btn" id="{{ control_id('btnSignOn') }}">
+    </td>
+  </tr>
+</table>
+</form>
+
+</div>
+</td></tr></table>
+</td></tr></table>
+{% endblock %}

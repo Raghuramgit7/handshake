@@ -1,0 +1,24 @@
+# Secrets — never commit. See README for configuration.
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Playwright
+/playwright-browsers/
+
+# OS
+.DS_Store
+
+# Evidence is a deliverable and IS committed (see /evidence/).
+# Scratch runs are not.
+/evidence/_scratch/

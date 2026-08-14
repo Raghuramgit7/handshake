@@ -1,0 +1,19 @@
+<!-- The app shell. Content lives in a SEPARATE document from the chrome, so any
+     automation assuming one flat page finds nothing. Real framesets are
+     deprecated and render inconsistently; nested iframes present the identical
+     automation problem (cross-document node resolution) and render reliably.
+     Trade-off documented in docs/DECISIONS.md D-001. -->
+<html>
+<head>
+<title>Core Banking System</title>
+<style type="text/css">
+  html,body { margin:0; padding:0; height:100%; background:#d4d0c8; }
+  #navf { border:0; width:170px; height:100%; float:left; }
+  #mainf { border:0; height:100%; width:calc(100% - 174px); float:left; }
+</style>
+</head>
+<body>
+<iframe id="navf" name="navf" src="/nav" frameborder="0" scrolling="no" title="Navigation"></iframe>
+<iframe id="mainf" name="mainf" src="/search" frameborder="0" title="Main"></iframe>
+</body>
+</html>

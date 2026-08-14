@@ -1,0 +1,70 @@
+{% extends "_chrome.html" %}
+{% set title = 'Member Detail' %}
+{% block body %}
+<!-- The checkpoint anchor for the read capability. It is a styled div, not an
+     <h1>, so it surfaces in the AX tree by text rather than by heading role —
+     which is exactly the situation a checkpoint strategy has to cope with in
+     a non-semantic app. -->
+<div class="hdr" id="{{ control_id('lblPageTitle') }}">MEMBER DETAIL</div>
+
+<table width="100%" border="0" cellpadding="0" cellspacing="0"><tr><td>
+<div class="panel">
+
+<table class="frm" border="0" cellpadding="0" cellspacing="0" width="100%">
+  <tr>
+    <td width="130"><font color="#333333">Member Number</font></td>
+    <td width="200"><b>{{ m.member_id }}</b></td>
+    <td width="110"><font color="#333333">Status</font></td>
+    <td><b>{{ m.status }}</b></td>
+  </tr>
+  <tr>
+    <td><font color="#333333">Name</font></td>
+    <td><b>{{ m.full_name }}</b></td>
+    <td><font color="#333333">Branch</font></td>
+    <td><b>{{ m.branch }}</b></td>
+  </tr>
+  <tr>
+    <td><font color="#333333">SSN</font></td>
+    <!-- Regulated data on screen. The recorder must redact this before it
+         reaches disk, an artifact, or the model context (brief §3.4). -->
+    <td colspan="3"><b>***-**-{{ m.ssn_last4 }}</b></td>
+  </tr>
+</table>
+
+<div style="height:10px"></div>
+<div class="hdr" style="font-size:10px">ACCOUNTS</div>
+
+<table class="frm" border="1" cellpadding="0" cellspacing="0" width="100%"
+       style="border-color:#999999; margin-top:4px">
+  <tr style="background:#e4e0d8">
+    <td width="180"><b>Account</b></td>
+    <td width="120"><b>Type</b></td>
+    <td width="120" align="right"><b>Balance</b></td>
+    <td><b>Status</b></td>
+  </tr>
+  {% for a in m.accounts %}
+  <tr id="{{ control_id('grdAccounts_r' ~ loop.index0) }}">
+    <td>{{ a.number }}</td>
+    <td>{{ a.kind }}</td>
+    <td align="right">{{ a.balance|money }}</td>
+    <td>{{ a.status }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<div style="height:12px"></div>
+<table class="frm" border="0" cellpadding="0" cellspacing="0">
+  <tr>
+    <!-- The extraction target for the read capability. Label and value are
+         adjacent cells; the value has no id of its own that survives a render. -->
+    <td width="130"><font color="#333333">Savings Balance</font></td>
+    <td><b>{{ (m.account_of('Savings').balance if m.account_of('Savings') else 0)|money }}</b></td>
+  </tr>
+</table>
+
+<div style="height:12px"></div>
+<a href="/search" id="{{ control_id('lnkBack') }}"><font size="1">&laquo; Back to Inquiry</font></a>
+
+</div>
+</td></tr></table>
+{% endblock %}

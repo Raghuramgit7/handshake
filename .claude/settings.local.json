@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git init *)",
+      "Bash(git branch *)",
+      "Bash(./.venv/bin/python -m uvicorn mockbank.app:app --port 8800 --log-level warning)",
+      "Read(//private/tmp/**)",
+      "Bash(curl -s -o /dev/null -w \"\" http://127.0.0.1:8800/healthz)",
+      "Bash(break)",
+      "Bash(curl -s http://127.0.0.1:8800/healthz)",
+      "Bash(echo \"health: $\\(curl -s http://127.0.0.1:8800/healthz\\)\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code} -> %{redirect_url}\\\\n\" http://127.0.0.1:8800/search)",
+      "Bash(./.venv/bin/pip install *)",
+      "Bash(python3 -)",
+      "Bash(kill %1)",
+      "Bash(pkill -f \"uvicorn mockbank.app\")"
+    ]
+  }
+}
