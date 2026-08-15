@@ -360,6 +360,27 @@ async def _handoff_demo(*, capability: str, url: str, port: int) -> None:
         await surface.close()
 
 
+@app.command()
+def serve(
+    port: int = typer.Option(8802, "--port"),
+) -> None:
+    """Serve saved capabilities as a catalog an AI agent can discover and call."""
+    import uvicorn
+
+    from handshake.catalog.api import discover_capabilities, make_catalog
+
+    found = discover_capabilities()
+    typer.secho(f"{len(found)} capabilit{'y' if len(found) == 1 else 'ies'}:", bold=True)
+    for artifact in found.values():
+        c = artifact.contract
+        state = "callable" if c.lifecycle.state.value == "approved" else "draft (not callable)"
+        typer.echo(f"  {c.name:<28} {c.side_effects.value:<13} {state}")
+    typer.echo("")
+    typer.secho(f"  GET  http://127.0.0.1:{port}/capabilities", bold=True)
+    typer.echo(f"  POST http://127.0.0.1:{port}/capabilities/{{id}}/invoke")
+    uvicorn.run(make_catalog(), host="127.0.0.1", port=port, log_level="warning")
+
+
 @app.command("show-evidence")
 def show_evidence(run_id: str = typer.Argument(..., help="e.g. discovery-20260814-120000")) -> None:
     """Print a run's structured log."""

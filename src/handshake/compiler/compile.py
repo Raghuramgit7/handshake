@@ -62,7 +62,7 @@ from handshake.artifact.schema import (
     ValueType,
 )
 from handshake.discovery.trace import StepOutcome, Trace, TraceStep
-from handshake.policy.redaction import scrub
+from handshake.policy.redaction import REDACTED, scrub
 from handshake.surface.types import ActionType
 
 # Labels whose value is a credential: never a caller-supplied parameter.
@@ -394,6 +394,15 @@ class Compiler:
         # Longest first, so a short literal cannot corrupt a longer one that
         # contains it.
         for literal in sorted(literal_params, key=len, reverse=True):
+            # A redaction placeholder is not a value. When several fields were
+            # scrubbed they all collapse to the same placeholder string, so
+            # mapping it to a parameter name attributes every occurrence to
+            # whichever field happened to be processed last — the description
+            # then reads "sign in as operator {password}". Leave the placeholder
+            # visible instead: "the goal named a credential and it was removed"
+            # is the accurate statement.
+            if literal == REDACTED:
+                continue
             if literal and literal in out:
                 out = out.replace(literal, f"{{{literal_params[literal]}}}")
                 notes.append(

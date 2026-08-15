@@ -264,7 +264,7 @@ blunt: **a credential in committed evidence survives in git history after you de
 | Assisted LLM recovery on replay | Declined — muddies the determinism claim, the thing I most want crisp |
 | Second tenant variant | Time. Signature overrides tested; end-to-end demo not built |
 | Enforcing declared preconditions | Declared in the schema and on the write capability; not yet checked at replay |
-| Agent-facing capability catalog | Nearly free (the contract already emits JSON Schema) but not built |
+
 
 **Honest note on provenance.** Two capabilities ship. The read capability was recorded by
 a real discovery run. The write capability is **hand-authored** — the free-tier quota ran
@@ -274,6 +274,22 @@ artifact was produced. Rather than leave that in a footnote, the schema carries 
 `provenance` block and a test asserts the distinction: a recorded artifact describes a flow
 that demonstrably ran, an authored one describes a flow somebody *believes* runs, and a
 reviewer must be able to tell them apart.
+
+**Built as the one stretch goal (§8).** An agent-facing catalog exposes saved capabilities
+as callable tools: `GET /capabilities` renders each artifact's `contract` block as a
+function-calling definition with **no transformation** — the payoff of splitting contract
+from body — and `POST /capabilities/{id}/invoke` runs it and returns the typed result. A
+real model was given the catalog and the question *"what is the savings balance for member
+12345?"*, chose `get_member_savings_balance`, and got `$4,823.19` back, knowing nothing
+about browsers or the bank's screens (`scripts/agent_invokes_capability.py`).
+
+The catalog's guarantees are refusals as much as service: a draft is listed but not
+callable (`409` — a model cannot judge whether a recording was ever reviewed, the catalog
+can); an irreversible capability without a named supervisor is refused (`423`, rather than
+escalating into a void an HTTP caller cannot answer); and a caller offering a credential is
+rejected (`400`), because accepting one would make `secret_ref` decorative. The second
+stretch goal — cross-tenant reuse — was deliberately **not** taken: §8 allows one or two,
+and §3.7 says multi-tenant need not be built.
 
 **Next, in order:** (1) a second tenant variant, turning §4 from prose into a passing test;
 (2) enforce declared preconditions at replay — the practical answer to missing idempotency

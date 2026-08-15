@@ -163,6 +163,36 @@ out part-way through its discovery run (`evidence/discovery-02-write-partial/`).
 artifact says so in its `provenance` block. The read capability above is
 discovery-recorded.*
 
+### 7. The catalog — capabilities as tools an agent can call
+
+```bash
+./.venv/bin/python -m handshake.cli serve          # http://127.0.0.1:8802
+./.venv/bin/python scripts/agent_invokes_capability.py
+```
+
+The script asks a real LLM *"What is the current savings balance for member 12345?"*,
+gives it the catalog's tool definitions, and calls whichever tool it picks:
+
+```
+The agent discovers 2 capability(ies):
+  get_member_savings_balance   read_only     callable
+  open_member_subaccount       irreversible  not callable
+
+  [gemini-3.5-flash chose a tool]
+  → calls get_member_savings_balance({"member_number": "12345"})
+  ← success
+      savings_balance = $4,823.19
+```
+
+The agent knows nothing about browsers, locators, or the bank's screens. The tool
+definitions are the artifacts' own `contract` blocks rendered unchanged — the payoff of
+splitting contract from body. The catalog refuses a draft (`409`), refuses an irreversible
+capability without a named supervisor (`423`), and refuses a caller that tries to supply a
+credential (`400`).
+
+*Falls back to a scripted caller if no `GEMINI_API_KEY` is set — the contract is the point,
+not the model.*
+
 ### Regenerate all committed evidence
 
 ```bash
@@ -175,7 +205,7 @@ discovery-recorded.*
 ## Tests
 
 ```bash
-./.venv/bin/python -m pytest -q          # 87 tests
+./.venv/bin/python -m pytest -q          # 97 tests
 ./.venv/bin/python -m pytest -q tests/test_end_to_end.py   # real browser + injected faults
 ```
 
@@ -196,6 +226,7 @@ src/handshake/
   replay/      deterministic engine, locator resolver, state classifier, result contract.
   policy/      the allowlist / risk / redaction chokepoint every action passes through.
   session/     control-transfer state machine, interventions, operator console.
+  catalog/     capabilities exposed as tools an AI agent can discover and invoke.
   evidence/    structured run recorder.
 
 mockbank/      the target app: deliberately hostile, with injectable faults.
