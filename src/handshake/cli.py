@@ -14,13 +14,16 @@ from pathlib import Path
 import typer
 from dotenv import load_dotenv
 
-from handshake.artifact.store import save_artifact
+from handshake.artifact.schema import LifecycleState
+from handshake.artifact.store import artifact_path, load_artifact, save_artifact
 from handshake.compiler.compile import Compiler
 from handshake.discovery.loop import DiscoveryLimits, DiscoveryRun
 from handshake.discovery.trace import Trace
 from handshake.evidence.recorder import RunRecorder, new_run_id
 from handshake.llm.gemini import GeminiClient
 from handshake.policy.engine import PolicyEngine, default_policy
+from handshake.replay.engine import MissingInput, ReplayEngine, ReplayOptions
+from handshake.replay.signatures import mockbank_catalogue
 from handshake.surface.playwright_surface import PlaywrightWebSurface
 
 load_dotenv()
@@ -114,6 +117,116 @@ def recompile(
     typer.secho(f"compiled: {out}", bold=True)
     for note in result.notes:
         typer.echo(f"  - {note}")
+
+
+@app.command()
+def approve(
+    capability: str = typer.Argument(..., help="path to a capability JSON file"),
+    by: str = typer.Option(..., "--by", help="who reviewed it"),
+    note: str = typer.Option("", "--note"),
+) -> None:
+    """Mark a reviewed capability as approved.
+
+    Unattended replay is gated on this. A draft recorded minutes ago by a model
+    nobody has read should not run on its own against a banking system — §3.2's
+    "reviewable" requirement only means something if something depends on the
+    review having happened.
+    """
+    import time as _time
+
+    artifact = load_artifact(capability)
+    artifact.contract.lifecycle.state = LifecycleState.APPROVED
+    artifact.contract.lifecycle.approved_by = by
+    artifact.contract.lifecycle.approved_at = _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime())
+    artifact.contract.lifecycle.note = note
+    save_artifact(artifact)
+    typer.secho(f"approved {artifact.contract.id} by {by}", bold=True)
+
+
+@app.command()
+def replay(
+    capability: str = typer.Argument(..., help="path to a capability JSON file"),
+    param: list[str] = typer.Option([], "--param", "-p", help="name=value, repeatable"),
+    url: str = typer.Option("http://127.0.0.1:8800/login", "--url"),
+    tenant: str = typer.Option("", "--tenant", help="tenant id for signature overrides"),
+    headless: bool = typer.Option(True, "--headless/--headed"),
+    allow_draft: bool = typer.Option(False, "--allow-draft", help="supervised run of a draft"),
+) -> None:
+    """Replay a capability deterministically. No model is called."""
+    inputs = dict(p.split("=", 1) for p in param)
+    try:
+        result = asyncio.run(
+            _replay(
+                capability=capability,
+                inputs=inputs,
+                url=url,
+                tenant=tenant or None,
+                headless=headless,
+                allow_draft=allow_draft,
+            )
+        )
+    except MissingInput as exc:
+        # Rejected at the boundary, before anything was touched. This is a
+        # correct outcome, not a crash: failing here means the screen is in a
+        # known state, whereas failing at step four does not.
+        typer.secho(f"REJECTED — {exc}", fg=typer.colors.YELLOW, bold=True)
+        raise typer.Exit(3) from None
+    except PermissionError as exc:
+        typer.secho(f"BLOCKED — {exc}", fg=typer.colors.MAGENTA, bold=True)
+        raise typer.Exit(4) from None
+
+    typer.echo("")
+    colour = {
+        "success": typer.colors.GREEN,
+        "business_outcome": typer.colors.YELLOW,
+        "failure": typer.colors.RED,
+        "escalated": typer.colors.MAGENTA,
+    }[result.kind.value]
+    typer.secho(result.summary(), fg=colour, bold=True)
+    for step in result.steps:
+        mark = "ok " if step.ok else "FAIL"
+        extra = f" via {step.resolved_by} ({step.strategy_agreement} strategies agreed)" if step.resolved_by else ""
+        typer.echo(f"  {mark} {step.step_id} {step.action:<7} {step.target[:34]:<34}{extra}")
+        if not step.ok:
+            typer.echo(f"       expected: {step.expected}")
+            typer.echo(f"       observed: {step.observed}")
+    for recovery in result.recoveries:
+        typer.echo(f"  ~ recovered {recovery.kind.value} at {recovery.step_id}: {recovery.detail}")
+    for drift in result.drift_signals:
+        typer.secho(f"  ! drift {drift}", fg=typer.colors.YELLOW)
+    if result.outputs:
+        typer.echo("")
+        for name, value in result.outputs.items():
+            typer.echo(f"  {name} = {value}")
+    typer.echo(f"\nevidence: evidence/{result.run_id}/")
+    raise typer.Exit(0 if result.ok else 2)
+
+
+async def _replay(*, capability, inputs, url, tenant, headless, allow_draft):
+    artifact = load_artifact(capability)
+    run_id = new_run_id("replay")
+    recorder = RunRecorder(run_id=run_id, kind="replay")
+    surface = await PlaywrightWebSurface.launch(headless=headless)
+    try:
+        engine = ReplayEngine(
+            surface=surface,
+            policy=PolicyEngine(default_policy(url)),
+            recorder=recorder,
+            signatures=mockbank_catalogue(tenant),
+            options=ReplayOptions(require_approval=not allow_draft),
+        )
+        return await engine.run(
+            artifact,
+            inputs,
+            entry_url=url,
+            # Demo credentials for the mock app. In production these come from a
+            # secret manager keyed by `secret_ref`; they are never in the repo,
+            # never in the artifact, and never in evidence.
+            secrets={"operator_id": "jsmith", "password": "demo1234"},
+        )
+    finally:
+        recorder.close()
+        await surface.close()
 
 
 @app.command("show-evidence")

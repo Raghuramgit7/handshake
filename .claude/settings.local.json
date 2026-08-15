@@ -36,7 +36,12 @@
       "Bash(./.venv/bin/python -m pytest tests/test_compiler.py -q)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://127.0.0.1:8800/healthz)",
       "Bash(./.venv/bin/python -c \"import handshake.llm.gemini, handshake.surface.playwright_surface; print\\('ok'\\)\")",
-      "Bash(./.venv/bin/python -m handshake.cli recompile discovery-20260814-152857 --capability-id member.savings_balance.read --capability-name get_member_savings_balance)"
+      "Bash(./.venv/bin/python -m handshake.cli recompile discovery-20260814-152857 --capability-id member.savings_balance.read --capability-name get_member_savings_balance)",
+      "Bash(./.venv/bin/python -c \"import handshake.cli; print\\('ok'\\)\")",
+      "Bash(./.venv/bin/python -m handshake.cli --help)",
+      "Bash(./.venv/bin/python -m handshake.cli approve capabilities/mockbank-core/member.savings_balance.read.json --by raghuram --note \"Phase 5 verification\")",
+      "Bash(./.venv/bin/python -m handshake.cli replay capabilities/mockbank-core/member.savings_balance.read.json -p member_number=12345)",
+      "Bash(./.venv/bin/python -m handshake.cli replay capabilities/mockbank-core/member.savings_balance.read.json -p member_number=99999)"
     ]
   }
 }
