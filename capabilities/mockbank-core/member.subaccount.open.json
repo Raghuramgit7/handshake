@@ -1,0 +1,351 @@
+{
+  "schema_version": "1.0",
+  "contract": {
+    "id": "member.subaccount.open",
+    "name": "open_member_subaccount",
+    "description": "Open a sub-account for a member: complete the product form and reach the confirmation screen, then post it. Posting is irreversible.",
+    "app": {
+      "archetype": "mockbank-core",
+      "version_range": "*"
+    },
+    "side_effects": "irreversible",
+    "lifecycle": {
+      "state": "draft",
+      "approved_by": null,
+      "approved_at": null,
+      "note": "Hand-authored; not yet reviewed."
+    },
+    "inputs": [
+      {
+        "name": "operator_id",
+        "type": "string",
+        "required": true,
+        "description": "Operator identity, resolved at run time.",
+        "sensitive": true,
+        "secret_ref": "mockbank-core.operator_id"
+      },
+      {
+        "name": "password",
+        "type": "string",
+        "required": true,
+        "description": "Credential, resolved at run time.",
+        "sensitive": true,
+        "secret_ref": "mockbank-core.password"
+      },
+      {
+        "name": "member_number",
+        "type": "integer",
+        "required": true,
+        "description": "Member to open the sub-account for.",
+        "pattern": "^\\d{5}$",
+        "sensitive": false
+      },
+      {
+        "name": "product",
+        "type": "string",
+        "required": true,
+        "description": "Product name, e.g. 'Vacation Club Savings'.",
+        "sensitive": false
+      },
+      {
+        "name": "initial_deposit",
+        "type": "currency",
+        "required": true,
+        "description": "Opening deposit amount.",
+        "sensitive": false
+      }
+    ],
+    "outputs": [],
+    "preconditions": [
+      "operator session can be established",
+      "member has no existing sub-account of this product type"
+    ],
+    "business_outcomes": [
+      {
+        "code": "MEMBER_NOT_FOUND",
+        "description": "No such member."
+      },
+      {
+        "code": "PERMISSION_DENIED",
+        "description": "Operator may not service this member."
+      },
+      {
+        "code": "VALIDATION_ERROR",
+        "description": "The form rejected an input."
+      }
+    ]
+  },
+  "body": {
+    "steps": [
+      {
+        "id": "s1",
+        "action": "type",
+        "target": {
+          "strategies": [
+            {
+              "kind": "label_proximity",
+              "confidence": 0.75,
+              "role": "textbox",
+              "label": "Operator ID",
+              "frame": "main"
+            },
+            {
+              "kind": "ordinal_in_role",
+              "confidence": 0.4,
+              "role": "textbox",
+              "index": 0,
+              "frame": "main"
+            }
+          ],
+          "describe": "textbox \"Operator ID\""
+        },
+        "value": {
+          "$param": "operator_id"
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": "Sign on."
+      },
+      {
+        "id": "s2",
+        "action": "type",
+        "target": {
+          "strategies": [
+            {
+              "kind": "label_proximity",
+              "confidence": 0.75,
+              "role": "textbox",
+              "label": "Password",
+              "frame": "main"
+            },
+            {
+              "kind": "ordinal_in_role",
+              "confidence": 0.4,
+              "role": "textbox",
+              "index": 1,
+              "frame": "main"
+            }
+          ],
+          "describe": "textbox \"Password\""
+        },
+        "value": {
+          "$param": "password"
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": ""
+      },
+      {
+        "id": "s3",
+        "action": "click",
+        "target": {
+          "strategies": [
+            {
+              "kind": "role_name",
+              "confidence": 0.95,
+              "role": "button",
+              "name": "Sign On",
+              "frame": "main"
+            }
+          ],
+          "describe": "button \"Sign On\""
+        },
+        "expect": {
+          "kind": "url_contains",
+          "contains": "/shell",
+          "of": [],
+          "timeout_ms": 8000
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": ""
+      },
+      {
+        "id": "s4",
+        "action": "type",
+        "target": {
+          "strategies": [
+            {
+              "kind": "label_proximity",
+              "confidence": 0.75,
+              "role": "textbox",
+              "label": "Member Number",
+              "frame": "mainf"
+            }
+          ],
+          "describe": "textbox \"Member Number\""
+        },
+        "value": {
+          "$param": "member_number"
+        },
+        "expect": {
+          "kind": "value_equals",
+          "value": {
+            "$param": "member_number"
+          },
+          "of": [],
+          "timeout_ms": 8000
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": ""
+      },
+      {
+        "id": "s5",
+        "action": "click",
+        "target": {
+          "strategies": [
+            {
+              "kind": "role_name",
+              "confidence": 0.95,
+              "role": "button",
+              "name": "Search",
+              "frame": "mainf"
+            }
+          ],
+          "describe": "button \"Search\""
+        },
+        "expect": {
+          "kind": "text_appears",
+          "text": "MEMBER DETAIL",
+          "of": [],
+          "timeout_ms": 8000
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": ""
+      },
+      {
+        "id": "s6",
+        "action": "click",
+        "target": {
+          "strategies": [
+            {
+              "kind": "role_name",
+              "confidence": 0.95,
+              "role": "link",
+              "name": "Open Sub-Account",
+              "frame": "mainf"
+            }
+          ],
+          "describe": "link \"Open Sub-Account\""
+        },
+        "expect": {
+          "kind": "text_appears",
+          "text": "OPEN SUB-ACCOUNT",
+          "of": [],
+          "timeout_ms": 8000
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": "Navigates to the form; commits nothing."
+      },
+      {
+        "id": "s7",
+        "action": "select",
+        "target": {
+          "strategies": [
+            {
+              "kind": "label_proximity",
+              "confidence": 0.75,
+              "role": "combobox",
+              "label": "Product Type",
+              "frame": "mainf"
+            }
+          ],
+          "describe": "combobox \"Product Type\""
+        },
+        "value": {
+          "$param": "product"
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": ""
+      },
+      {
+        "id": "s8",
+        "action": "type",
+        "target": {
+          "strategies": [
+            {
+              "kind": "label_proximity",
+              "confidence": 0.75,
+              "role": "textbox",
+              "label": "Initial Deposit",
+              "frame": "mainf"
+            }
+          ],
+          "describe": "textbox \"Initial Deposit\""
+        },
+        "value": {
+          "$param": "initial_deposit"
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": ""
+      },
+      {
+        "id": "s9",
+        "action": "click",
+        "target": {
+          "strategies": [
+            {
+              "kind": "role_name",
+              "confidence": 0.95,
+              "role": "button",
+              "name": "Review",
+              "frame": "mainf"
+            }
+          ],
+          "describe": "button \"Review\""
+        },
+        "expect": {
+          "kind": "text_appears",
+          "text": "CONFIRM SUB-ACCOUNT",
+          "of": [],
+          "timeout_ms": 8000
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": "Renders the confirmation screen. Still commits nothing."
+      },
+      {
+        "id": "s10",
+        "action": "click",
+        "target": {
+          "strategies": [
+            {
+              "kind": "role_name",
+              "confidence": 0.95,
+              "role": "button",
+              "name": "Post Sub-Account",
+              "frame": "mainf"
+            }
+          ],
+          "describe": "button \"Post Sub-Account\""
+        },
+        "expect": {
+          "kind": "text_appears",
+          "text": "SUB-ACCOUNT POSTED",
+          "of": [],
+          "timeout_ms": 8000
+        },
+        "risk": "irreversible",
+        "timeout_ms": 8000,
+        "note": "Opens the account on the core. Not idempotent."
+      }
+    ],
+    "checkpoint": {
+      "kind": "text_appears",
+      "text": "SUB-ACCOUNT POSTED",
+      "of": [],
+      "timeout_ms": 8000
+    },
+    "extract": []
+  },
+  "provenance": {
+    "method": "hand_authored",
+    "at": "2026-08-15T18:49:44Z",
+    "note": "Authored directly rather than recorded: the free-tier model quota was exhausted part-way through discovery (see evidence/). The read capability in this repo IS discovery-recorded; this one demonstrates irreversible-action gating, which does not depend on how it was produced."
+  }
+}

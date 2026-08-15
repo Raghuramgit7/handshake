@@ -1,0 +1,26 @@
+{% extends "_chrome.html" %}
+{% set title = 'Sub-Account Posted' %}
+{% block body %}
+<div class="hdr">SUB-ACCOUNT POSTED</div>
+<table width="100%" border="0" cellpadding="0" cellspacing="0"><tr><td>
+<div class="panel">
+<table class="frm" border="0" cellpadding="0" cellspacing="0">
+  <tr><td width="150"><font color="#333333">Confirmation Number</font></td>
+      <td><b>{{ confirmation }}</b></td></tr>
+  <tr><td><font color="#333333">Product</font></td><td><b>{{ product_name }}</b></td></tr>
+  <tr><td><font color="#333333">Member</font></td><td><b>{{ m.member_id }}</b></td></tr>
+</table>
+{% if posted_count > 1 %}
+<!-- Visible evidence of a double post. A real core would not warn you; this
+     exists so the failure mode is observable in a demo. -->
+<div style="height:10px"></div>
+<div class="err"><font color="#990000"><b>
+  NOTE: {{ posted_count }} sub-accounts have now been posted for this member.
+</b></font></div>
+{% endif %}
+<div style="height:12px"></div>
+<a href="/member/{{ m.member_id }}" id="{{ control_id('lnkBack') }}">
+  <font size="1">&laquo; Back to Member Detail</font></a>
+</div>
+</td></tr></table>
+{% endblock %}

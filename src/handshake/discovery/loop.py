@@ -48,6 +48,8 @@ Important properties of this application:
   and the node order to work out what a nameless textbox is for.
 - Content lives inside a nested frame. That is normal; act on nodes wherever they
   appear.
+- Dropdowns must be operated with select_option on the COMBOBOX node. Clicking an
+  option node will fail: a closed dropdown does not render its options.
 - Errors, "record not found", and permission walls all render as ordinary pages.
   Read the screen text to tell success from failure — do not assume an action
   worked because it did not raise.
@@ -88,6 +90,22 @@ TOOLS: list[ToolSpec] = [
                 "reason": {"type": "string"},
             },
             "required": ["node_id", "text", "reason"],
+        },
+    ),
+    ToolSpec(
+        name="select_option",
+        description=(
+            "Choose an option in a dropdown. Target the dropdown (combobox) node, "
+            "not the option node — a closed dropdown's options cannot be clicked."
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "node_id": {"type": "string", "description": "the combobox node id"},
+                "option": {"type": "string", "description": "the option's visible label"},
+                "reason": {"type": "string"},
+            },
+            "required": ["node_id", "option", "reason"],
         },
     ),
     ToolSpec(
@@ -338,8 +356,14 @@ class DiscoveryRun:
                 step.target_ordinal = same_role.index(node)
 
         verdict = self.policy.check(
-            action, current_url=obs.url, control_name=node.name if node else ""
+            action,
+            current_url=obs.url,
+            control_name=node.name if node else "",
+            routes=obs.routes(),
         )
+        # No declared_risk here: during discovery there is no artifact yet, so the
+        # archetype config is the authority. The resulting class is recorded on
+        # the step and is what a human reviews at approval time.
         step.risk, step.decision, step.policy_reason = (
             verdict.risk,
             verdict.decision,
@@ -410,6 +434,13 @@ class DiscoveryRun:
                     type=ActionType.TYPE,
                     node_id=args.get("node_id"),
                     value=str(args.get("text", "")),
+                    reason=reason,
+                ), None
+            case "select_option":
+                return Action(
+                    type=ActionType.SELECT,
+                    node_id=args.get("node_id"),
+                    value=str(args.get("option", "")),
                     reason=reason,
                 ), None
             case "read_value":

@@ -139,10 +139,20 @@ class Observation:
     url: str
     title: str
     nodes: list[AXNode]
+    #: URL of every document on screen, outermost first. With an iframe shell the
+    #: top-level URL is the *shell* ("/shell") while the screen the operator is
+    #: actually looking at lives in a child document ("/member/12345"). Any route
+    #: check that reads only `url` therefore asks the wrong question — which is
+    #: how a declared, route-scoped safety rule silently failed to match.
+    frame_urls: list[str] = field(default_factory=list)
     # PNG bytes. Carried for model context, tie-breaking between ambiguous
     # nodes, and failure evidence — never for targeting.
     screenshot: bytes | None = None
     captured_at: float = 0.0
+
+    def routes(self) -> list[str]:
+        """Every URL currently on screen, for policy and signature matching."""
+        return [self.url, *self.frame_urls] if self.frame_urls else [self.url]
 
     def by_id(self, node_id: str) -> AXNode | None:
         return next((n for n in self.nodes if n.node_id == node_id), None)

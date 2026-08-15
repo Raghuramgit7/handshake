@@ -77,3 +77,57 @@ MEMBERS: dict[str, Member] = {
 
 def find_member(member_id: str) -> Member | None:
     return MEMBERS.get(member_id.strip())
+
+
+#: Sub-account products an operator can open. Deliberately small.
+PRODUCTS: dict[str, str] = {
+    "S02": "Vacation Club Savings",
+    "S03": "Holiday Club Savings",
+    "C02": "Secondary Checking",
+}
+
+#: Every posting that has happened, newest last. A real core would have a
+#: journal; this is the smallest thing that makes double-posting *visible*.
+POSTINGS: list[dict[str, str]] = []
+
+
+def open_subaccount(member: Member, product: str, deposit: str) -> str:
+    """Open a sub-account. **Deliberately not idempotent.**
+
+    Calling this twice with identical arguments creates two accounts, exactly as
+    a real core would. That is the point: it makes "a replay that recovers by
+    re-running its own steps" a genuinely dangerous operation rather than a
+    hypothetical one, which is what the safety model has to be tested against.
+    """
+    sequence = sum(1 for p in POSTINGS if p["member_id"] == member.member_id) + 1
+    number = f"0001-{member.member_id}-{product}"
+    member.accounts.append(Account(number, PRODUCTS[product], Decimal(deposit or "0")))
+    confirmation = f"CNF-{member.member_id}-{sequence:03d}"
+    POSTINGS.append(
+        {
+            "member_id": member.member_id,
+            "product": product,
+            "account": number,
+            "confirmation": confirmation,
+        }
+    )
+    return confirmation
+
+
+def postings_for(member_id: str) -> list[dict[str, str]]:
+    return [p for p in POSTINGS if p["member_id"] == member_id]
+
+
+def all_postings() -> list[dict[str, str]]:
+    return list(POSTINGS)
+
+
+def reset_postings() -> int:
+    """Clear the journal *and* the accounts it created, so tests start clean."""
+    count = len(POSTINGS)
+    for posting in POSTINGS:
+        member = MEMBERS.get(posting["member_id"])
+        if member:
+            member.accounts = [a for a in member.accounts if a.number != posting["account"]]
+    POSTINGS.clear()
+    return count

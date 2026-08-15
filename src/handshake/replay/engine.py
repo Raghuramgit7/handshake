@@ -31,7 +31,7 @@ from handshake.artifact.schema import (
     StepAction,
 )
 from handshake.evidence.recorder import RunRecorder
-from handshake.policy.engine import Decision, PolicyEngine
+from handshake.policy.engine import Decision, PolicyEngine, Risk
 from handshake.replay.result import (
     Recovery,
     RecoveryKind,
@@ -71,12 +71,16 @@ class ReplayEngine:
         recorder: RunRecorder,
         signatures: SignatureCatalogue,
         options: ReplayOptions | None = None,
+        supervisor: str | None = None,
     ) -> None:
         self.surface = surface
         self.policy = policy
         self.recorder = recorder
         self.signatures = signatures
         self.options = options or ReplayOptions()
+        #: Named human supervising an unapproved run. Recorded in evidence, so a
+        #: draft execution is always attributable.
+        self.supervisor = supervisor
 
     # ------------------------------------------------------------------- run
 
@@ -106,6 +110,7 @@ class ReplayEngine:
             "replay.started",
             capability=artifact.contract.id,
             lifecycle=artifact.contract.lifecycle.state.value,
+            supervisor=self.supervisor,
             # Parameter *names* only. Values are the caller's data and several of
             # them are credentials.
             inputs=sorted(inputs),
@@ -329,7 +334,14 @@ class ReplayEngine:
 
         action = self._to_action(step, node, bindings)
         verdict = self.policy.check(
-            action, current_url=obs.url, control_name=node.name if node else ""
+            action,
+            current_url=obs.url,
+            control_name=node.name if node else "",
+            # The artifact carries the risk a human approved. Enforce that,
+            # rather than re-classifying against a page that may have changed
+            # since the review.
+            declared_risk=Risk(step.risk),
+            routes=obs.routes(),
         )
         if verdict.decision is Decision.BLOCK:
             report.error = verdict.reason

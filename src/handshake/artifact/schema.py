@@ -324,15 +324,28 @@ class Body(Strict):
 # -------------------------------------------------------------------- artifact
 
 
+class Provenance(Strict):
+    """How this artifact came to exist.
+
+    A reviewer approving a capability needs to know whether it was observed or
+    asserted. A recorded artifact describes a flow that demonstrably ran; a
+    hand-authored one describes a flow somebody *believes* runs, and deserves
+    more scrutiny at approval. Making that structural rather than a comment
+    means the difference cannot be lost.
+    """
+
+    method: Literal["discovery", "hand_authored"] = "discovery"
+    run_id: str | None = None
+    model: str | None = None
+    at: str | None = None
+    note: str = ""
+
+
 class CapabilityArtifact(Strict):
     schema_version: str = SCHEMA_VERSION
     contract: Contract
     body: Body
-    #: Provenance. Which run produced this, and with which model — so a reviewer
-    #: can pull the discovery evidence for any capability.
-    recorded_from_run: str | None = None
-    recorded_with_model: str | None = None
-    recorded_at: str | None = None
+    provenance: Provenance = Field(default_factory=Provenance)
 
     @field_validator("schema_version")
     @classmethod
@@ -343,6 +356,11 @@ class CapabilityArtifact(Strict):
                 "migrate it before loading"
             )
         return value
+
+    @property
+    def observed(self) -> bool:
+        """True when a real run demonstrated this flow works."""
+        return self.provenance.method == "discovery"
 
     def param(self, name: str) -> InputParam | None:
         return next((p for p in self.contract.inputs if p.name == name), None)

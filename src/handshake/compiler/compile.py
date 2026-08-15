@@ -53,6 +53,7 @@ from handshake.artifact.schema import (
     LocatorStrategy,
     OutputField,
     ParamRef,
+    Provenance,
     SideEffects,
     Step,
     StepAction,
@@ -283,7 +284,7 @@ class Compiler:
             value: str | ParamRef | None = None
             is_secret = False
 
-            if step.action.type is ActionType.TYPE:
+            if step.action.type in (ActionType.TYPE, ActionType.SELECT):
                 literal = step.action.value or ""
                 param = self._parameterise(step, literal, seen_params, inputs, notes)
                 value = ParamRef(param=param)
@@ -362,9 +363,12 @@ class Compiler:
         artifact = CapabilityArtifact(
             contract=contract,
             body=Body(steps=steps, checkpoint=checkpoint, extract=extractions),
-            recorded_from_run=trace.run_id,
-            recorded_with_model=trace.model,
-            recorded_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            provenance=Provenance(
+                method="discovery",
+                run_id=trace.run_id,
+                model=trace.model,
+                at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            ),
         )
         return CompileResult(artifact=artifact, notes=notes)
 

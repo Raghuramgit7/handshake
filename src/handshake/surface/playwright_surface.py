@@ -138,8 +138,11 @@ class PlaywrightWebSurface:
         self._backend.clear()
 
         nodes: list[AXNode] = []
-        for frame_id, frame_label in await self._frames(cdp):
+        frame_urls: list[str] = []
+        for frame_id, frame_label, frame_url in await self._frames(cdp):
             nodes.extend(await self._frame_nodes(cdp, frame_id, frame_label))
+            if frame_url:
+                frame_urls.append(frame_url)
 
         shot: bytes | None = None
         if screenshot:
@@ -152,11 +155,12 @@ class PlaywrightWebSurface:
             url=self._page.url,
             title=await self._page.title(),
             nodes=nodes,
+            frame_urls=frame_urls,
             screenshot=shot,
             captured_at=time.time(),
         )
 
-    async def _frames(self, cdp: Any) -> list[tuple[str, str]]:
+    async def _frames(self, cdp: Any) -> list[tuple[str, str, str]]:
         """Every frame in the page, outermost first.
 
         The app shell puts content in a child document, so an implementation that
@@ -164,12 +168,12 @@ class PlaywrightWebSurface:
         is quiet and expensive, hence walking the tree explicitly.
         """
         tree = await cdp.send("Page.getFrameTree")
-        out: list[tuple[str, str]] = []
+        out: list[tuple[str, str, str]] = []
 
         def walk(node: dict[str, Any], depth: int) -> None:
             frame = node["frame"]
             label = "main" if depth == 0 else (frame.get("name") or f"frame{len(out)}")
-            out.append((frame["id"], label))
+            out.append((frame["id"], label, frame.get("url", "")))
             for child in node.get("childFrames", []) or []:
                 walk(child, depth + 1)
 
@@ -381,10 +385,46 @@ class PlaywrightWebSurface:
         await self._page.keyboard.type(text, delay=12)
 
     async def _select(self, node_id: str, value: str) -> None:
-        rect = await self._geometry(node_id)
-        await self._page.mouse.click(*rect.center)
-        await self._page.keyboard.type(value, delay=12)
-        await self._page.keyboard.press("Enter")
+        """Choose an option in a dropdown, targeting the *combobox*.
+
+        Not the option. A closed ``<select>`` renders no box for its options, so
+        resolving one yields "Could not compute box model" — which reads as a
+        broken locator when the real problem is that the target was never
+        clickable. Found exactly that way during a discovery run.
+
+        Uses the DOM select API rather than synthetic keystrokes: typing to
+        match an option is locale- and prefix-sensitive, and a wrong match here
+        silently opens the wrong product.
+        """
+        cdp = await self._ensure_cdp()
+        backend = self._backend[node_id]
+        resolved = await cdp.send("DOM.resolveNode", {"backendNodeId": backend})
+        object_id = resolved["object"]["objectId"]
+
+        outcome = await cdp.send(
+            "Runtime.callFunctionOn",
+            {
+                "objectId": object_id,
+                "returnByValue": True,
+                "functionDeclaration": """
+                function (wanted) {
+                  const want = String(wanted).trim().toLowerCase();
+                  for (const opt of this.options || []) {
+                    const label = (opt.label || opt.text || '').trim().toLowerCase();
+                    if (label === want || opt.value.trim().toLowerCase() === want) {
+                      this.value = opt.value;
+                      this.dispatchEvent(new Event('input',  {bubbles: true}));
+                      this.dispatchEvent(new Event('change', {bubbles: true}));
+                      return opt.value;
+                    }
+                  }
+                  return null;
+                }""",
+                "arguments": [{"value": value}],
+            },
+        )
+        if outcome.get("result", {}).get("value") is None:
+            raise SurfaceError(f"no option matching {value!r} in {node_id}")
         await self._settle()
 
     async def _read(self, node_id: str) -> str:

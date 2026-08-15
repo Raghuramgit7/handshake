@@ -59,9 +59,12 @@ SENSITIVE_LABELS: frozenset[str] = frozenset(
 PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("ssn", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
     ("ssn_masked", re.compile(r"\*{3}-\*{2}-\d{4}")),
-    # 13-19 digit PANs, optionally grouped. Kept ahead of the account pattern so
-    # a card number is labelled as one.
-    ("pan", re.compile(r"\b(?:\d[ -]?){13,19}\b")),
+    # Card numbers: 13-19 contiguous digits, or the conventional 4-4-4-4
+    # grouping. Deliberately NOT `(?:\d[ -]?){13,19}` — that also matches a
+    # timestamp like "20260814-152857", and over-redaction has its own cost:
+    # it silently destroyed an artifact's provenance link back to its evidence
+    # run. A redactor that eats identifiers is not "safe", it is lossy.
+    ("pan", re.compile(r"\b\d{13,19}\b|\b(?:\d{4}[ -]){3}\d{1,7}\b")),
     ("routing", re.compile(r"\b\d{9}\b")),
     ("account", re.compile(r"\b\d{4}-\d{5}-[A-Z]\d{2}\b")),
 )

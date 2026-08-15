@@ -17,6 +17,7 @@ import pytest
 
 from handshake.artifact.store import load_artifact
 from handshake.evidence.recorder import RunRecorder, new_run_id
+from handshake.policy.archetype import mockbank_safety
 from handshake.policy.engine import PolicyEngine, default_policy
 from handshake.replay.engine import ReplayEngine, ReplayOptions
 from handshake.replay.result import ResultKind
@@ -200,3 +201,105 @@ async def test_an_unapproved_capability_cannot_run_unattended(artifact, live_app
     finally:
         recorder.close()
         await surface.close()
+
+
+# --------------------------------------------------- irreversible actions
+#
+# These assert against the *application's* journal, not our own logs. "Replay
+# stopped" and "nothing was committed" are different claims, and only the second
+# one matters.
+
+
+@pytest.fixture
+def write_artifact():
+    return load_artifact("capabilities/mockbank-core/member.subaccount.open.json")
+
+
+@pytest.fixture
+def journal(live_app):
+    def read() -> list[dict]:
+        return httpx.get(f"{live_app}/_admin/postings").json()["postings"]
+
+    httpx.post(f"{live_app}/_admin/postings/clear")
+    yield read
+    httpx.post(f"{live_app}/_admin/postings/clear")
+
+
+WRITE_INPUTS = {
+    "member_number": "12345",
+    "product": "Vacation Club Savings",
+    "initial_deposit": "250.00",
+}
+
+
+async def run_write(artifact, live_app, tmp_path, *, supervised: bool):
+    recorder = RunRecorder(run_id=new_run_id("test"), kind="replay", root=tmp_path)
+    surface = await PlaywrightWebSurface.launch(headless=True)
+    try:
+        policy = default_policy(live_app)
+        policy.allow_risky_without_human = supervised
+        engine = ReplayEngine(
+            surface=surface,
+            policy=PolicyEngine(policy, mockbank_safety()),
+            recorder=recorder,
+            signatures=mockbank_catalogue(),
+            options=ReplayOptions(require_approval=False),
+            supervisor="tester" if supervised else None,
+        )
+        return await engine.run(
+            artifact, dict(WRITE_INPUTS), entry_url=f"{live_app}/login",
+            secrets={"operator_id": "jsmith", "password": "demo1234"},
+        )
+    finally:
+        recorder.close()
+        await surface.close()
+
+
+async def test_an_unattended_run_stops_before_committing(
+    write_artifact, live_app, journal, tmp_path
+):
+    result = await run_write(write_artifact, live_app, tmp_path, supervised=False)
+
+    assert result.kind is ResultKind.ESCALATED
+    assert "Post Sub-Account" in result.escalation_reason
+    # The claim that matters: the core has no record of it.
+    assert journal() == []
+
+
+async def test_every_safe_step_still_runs_before_the_gate(
+    write_artifact, live_app, journal, tmp_path
+):
+    """The gate stops at the irreversible control, not before it. An automation
+    that gives up early is not safe, it is useless — the operator should arrive
+    at a filled-in confirmation screen with one decision left to make."""
+    result = await run_write(write_artifact, live_app, tmp_path, supervised=False)
+
+    completed = [s.step_id for s in result.steps if s.ok]
+    assert completed == ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"]
+    assert result.steps[-1].step_id == "s10"
+
+
+async def test_a_supervised_run_commits_exactly_once(
+    write_artifact, live_app, journal, tmp_path
+):
+    result = await run_write(write_artifact, live_app, tmp_path, supervised=True)
+
+    assert result.kind is ResultKind.SUCCESS
+    posted = journal()
+    assert len(posted) == 1
+    assert posted[0]["member_id"] == "12345"
+
+
+async def test_the_capability_declares_itself_irreversible(write_artifact):
+    """A calling agent must be able to see the blast radius before invoking,
+    not discover it by running the flow."""
+    assert write_artifact.contract.side_effects.value == "irreversible"
+    assert any(s.risk == "irreversible" for s in write_artifact.body.steps)
+
+
+async def test_provenance_distinguishes_authored_from_observed(write_artifact):
+    """A recorded artifact describes a flow that demonstrably ran; an authored
+    one describes a flow somebody believes runs. A reviewer needs to know which."""
+    assert write_artifact.provenance.method == "hand_authored"
+    assert not write_artifact.observed
+    assert write_artifact.provenance.note

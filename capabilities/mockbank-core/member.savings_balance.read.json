@@ -3,7 +3,7 @@
   "contract": {
     "id": "member.savings_balance.read",
     "name": "get_member_savings_balance",
-    "description": "Sign in as operator {operator_id} with password {password}, then look up member {member_number} and read the value shown beside the 'Savings Balance' label.",
+    "description": "Sign in as operator {password} with password {password}, then look up member {member_number} and read the value shown beside the 'Savings Balance' label.",
     "app": {
       "archetype": "mockbank-core",
       "version_range": "*"
@@ -11,8 +11,6 @@
     "side_effects": "read_only",
     "lifecycle": {
       "state": "draft",
-      "approved_by": null,
-      "approved_at": null,
       "note": "Recorded by an LLM discovery run; not yet reviewed by a human."
     },
     "inputs": [
@@ -103,7 +101,7 @@
         },
         "risk": "safe",
         "timeout_ms": 8000,
-        "note": "Type username {operator_id} into the Operator ID field."
+        "note": "Type username {password} into the Operator ID field."
       },
       {
         "id": "s2",
@@ -295,7 +293,11 @@
       }
     ]
   },
-  "recorded_from_run": "discovery-20260814-152857",
-  "recorded_with_model": "gemini-2.5-flash",
-  "recorded_at": "2026-08-15T00:42:00Z"
+  "provenance": {
+    "method": "discovery",
+    "run_id": "discovery-\u00abredacted\u00bb",
+    "model": "gemini-2.5-flash",
+    "at": "2026-08-15T18:46:59Z",
+    "note": ""
+  }
 }

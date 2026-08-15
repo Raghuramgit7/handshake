@@ -1,0 +1,33 @@
+{% extends "_chrome.html" %}
+{% set title = 'Open Sub-Account' %}
+{% block body %}
+<div class="hdr">OPEN SUB-ACCOUNT</div>
+<table width="100%" border="0" cellpadding="0" cellspacing="0"><tr><td>
+<div class="panel">
+{% if error %}
+<div class="err" id="{{ control_id('lblErr') }}">
+  <font color="#990000"><b>{{ error }}</b></font></div>
+{% endif %}
+<form method="post" action="/member/{{ m.member_id }}/subaccount/review">
+<table class="frm" border="0" cellpadding="0" cellspacing="0">
+  <tr><td width="130"><font color="#333333">Member</font></td>
+      <td><b>{{ m.member_id }} — {{ m.full_name }}</b></td></tr>
+  <tr><td><font color="#333333">Product Type</font></td>
+      <td><select name="product" class="txt" id="{{ control_id('ddlProduct') }}">
+        <option value="">-- select --</option>
+        {% for code, name in products.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+      </select></td></tr>
+  <!-- Label in a neighbouring cell, no for= association: the same hostile
+       pattern as the search form, so the write flow exercises the same
+       label-proximity locator path. -->
+  <tr><td><font color="#333333">Initial Deposit</font></td>
+      <td><input type="text" name="deposit" class="txt" size="12" value="0.00"
+                 id="{{ control_id('txtDeposit') }}"></td></tr>
+  <tr><td colspan="2" style="padding-top:10px">
+      <input type="submit" value="Review" class="btn" id="{{ control_id('btnReview') }}">
+  </td></tr>
+</table>
+</form>
+</div>
+</td></tr></table>
+{% endblock %}

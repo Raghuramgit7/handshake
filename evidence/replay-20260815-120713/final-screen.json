@@ -1,0 +1,27 @@
+{
+  "url": "http://127.0.0.1:8800/shell",
+  "title": "Core Banking System",
+  "controls": [
+    "[navf:64] link \"Member Inquiry\"",
+    "[navf:68] link \"Account Servicing\"",
+    "[navf:72] link \"Sign Off\"",
+    "[mainf:310] link \"\u00ab Cancel\"",
+    "[mainf:308] button \"Post Sub-Account\""
+  ],
+  "text": [
+    "MENU",
+    "Member Inquiry",
+    "Account Servicing",
+    "Sign Off",
+    "CONFIRM SUB-ACCOUNT",
+    "Review carefully. Posting cannot be reversed.",
+    "\u00ab Cancel",
+    "Post Sub-Account",
+    "Member",
+    "12345 \u2014 Whitfield, Dana",
+    "Product",
+    "Vacation Club Savings",
+    "Initial Deposit",
+    "$250.00"
+  ]
+}

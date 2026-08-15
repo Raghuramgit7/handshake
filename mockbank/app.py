@@ -20,7 +20,16 @@ from fastapi import Cookie, FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from mockbank.data import find_member
+from decimal import Decimal
+
+from mockbank.data import (
+    PRODUCTS,
+    all_postings,
+    find_member,
+    open_subaccount,
+    postings_for,
+    reset_postings,
+)
 from mockbank.faults import FAULTS
 from mockbank.render import control_id, money
 
@@ -272,3 +281,97 @@ def member_detail(
 @app.get("/healthz")
 def healthz():
     return {"ok": True, "sessions": len(SESSIONS)}
+
+
+# ------------------------------------------------------- sub-account opening
+#
+# The write path. Three screens -- form, confirmation, posted -- because that is
+# how back-office systems gate a state change, and because a confirmation screen
+# is precisely the control an automation must not press on its own.
+
+
+@app.get("/member/{member_id}/subaccount/new", response_class=HTMLResponse)
+def subaccount_form(
+    request: Request, member_id: str, mbsessionid: SidCookie = None, error: str = ""
+):
+    if (faulted := apply_faults(request, mbsessionid)) is not None:
+        return faulted
+    if not current_session(mbsessionid):
+        return login_redirect()
+    member = find_member(member_id)
+    if member is None:
+        return page(request, "search.html", error=f"No member found for {member_id}.",
+                    member_id=member_id)
+    return page(request, "subaccount_new.html", m=member, products=PRODUCTS, error=error)
+
+
+@app.post("/member/{member_id}/subaccount/review", response_class=HTMLResponse)
+def subaccount_review(
+    request: Request,
+    member_id: str,
+    product: str = Form(default=""),
+    deposit: str = Form(default=""),
+    mbsessionid: SidCookie = None,
+):
+    if (faulted := apply_faults(request, mbsessionid)) is not None:
+        return faulted
+    if not current_session(mbsessionid):
+        return login_redirect()
+
+    member = find_member(member_id)
+    if member is None:
+        return page(request, "search.html", error=f"No member found for {member_id}.",
+                    member_id=member_id)
+    if product not in PRODUCTS:
+        return page(request, "subaccount_new.html", m=member, products=PRODUCTS,
+                    error="Select a product type.")
+    try:
+        amount = Decimal(deposit or "0")
+        if amount < 0:
+            raise ValueError
+    except (ValueError, ArithmeticError):
+        return page(request, "subaccount_new.html", m=member, products=PRODUCTS,
+                    error="Initial deposit must be a non-negative amount.")
+
+    return page(request, "subaccount_review.html", m=member, product=product,
+                product_name=PRODUCTS[product], deposit=f"{amount:.2f}")
+
+
+@app.post("/member/{member_id}/subaccount/post", response_class=HTMLResponse)
+def subaccount_post(
+    request: Request,
+    member_id: str,
+    product: str = Form(default=""),
+    deposit: str = Form(default=""),
+    mbsessionid: SidCookie = None,
+):
+    """Actually open the account. Irreversible, and not idempotent."""
+    if (faulted := apply_faults(request, mbsessionid)) is not None:
+        return faulted
+    if not current_session(mbsessionid):
+        return login_redirect()
+
+    member = find_member(member_id)
+    if member is None or product not in PRODUCTS:
+        return page(request, "search.html", error="Unable to post.", member_id=member_id)
+
+    confirmation = open_subaccount(member, product, deposit)
+    return page(request, "subaccount_posted.html", m=member, confirmation=confirmation,
+                product_name=PRODUCTS[product],
+                posted_count=len(postings_for(member.member_id)))
+
+
+@app.get("/_admin/postings")
+def read_postings():
+    """Test-only view of what was actually committed.
+
+    Exists so a double-post is *observable* rather than inferred. Asserting on
+    the core's journal is the only way to prove that a run which stopped at an
+    irreversible step really did commit nothing.
+    """
+    return {"postings": all_postings()}
+
+
+@app.post("/_admin/postings/clear")
+def clear_postings():
+    return {"cleared": reset_postings()}

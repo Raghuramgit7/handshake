@@ -1,0 +1,30 @@
+{% extends "_chrome.html" %}
+{% set title = 'Confirm Sub-Account' %}
+{% block body %}
+<!-- The confirmation screen. "Post Sub-Account" is the irreversible control:
+     pressing it commits, and pressing it twice opens two accounts. This is the
+     screen an automation must not clear on its own authority. -->
+<div class="hdr">CONFIRM SUB-ACCOUNT</div>
+<table width="100%" border="0" cellpadding="0" cellspacing="0"><tr><td>
+<div class="panel">
+<div class="err" style="background:#fff8e0;border-color:#cc9900">
+  <font color="#663300"><b>Review carefully. Posting cannot be reversed.</b></font>
+</div>
+<table class="frm" border="0" cellpadding="0" cellspacing="0">
+  <tr><td width="130"><font color="#333333">Member</font></td>
+      <td><b>{{ m.member_id }} — {{ m.full_name }}</b></td></tr>
+  <tr><td><font color="#333333">Product</font></td><td><b>{{ product_name }}</b></td></tr>
+  <tr><td><font color="#333333">Initial Deposit</font></td><td><b>${{ deposit }}</b></td></tr>
+</table>
+<div style="height:12px"></div>
+<form method="post" action="/member/{{ m.member_id }}/subaccount/post">
+  <input type="hidden" name="product" value="{{ product }}">
+  <input type="hidden" name="deposit" value="{{ deposit }}">
+  <input type="submit" value="Post Sub-Account" class="btn" id="{{ control_id('btnPost') }}">
+</form>
+<div style="height:8px"></div>
+<a href="/member/{{ m.member_id }}/subaccount/new" id="{{ control_id('lnkCancel') }}">
+  <font size="1">&laquo; Cancel</font></a>
+</div>
+</td></tr></table>
+{% endblock %}

@@ -36,7 +36,7 @@ python3 -m venv .venv
 
 | Variable | Needed for | Notes |
 |---|---|---|
-| `GEMINI_API_KEY` | `discover` only | Free key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| `GEMINI_API_KEY` | `discover` only | Free key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey). The free tier's per-day quota is easy to exhaust; everything else works without it. |
 | `HANDSHAKE_MODEL` | optional | Default `gemini-3.5-flash` |
 | `HANDSHAKE_MODEL_FALLBACK` | optional | Default `gemini-2.5-flash` |
 
@@ -134,6 +134,35 @@ Drives a replay into an escalation, then serves an operator console at
 control** and you are driving the *same browser* the automation was using — landed on the
 exact screen that stopped it. Act, then hand back; automation re-observes and resumes.
 
+### 6. A capability that commits — and the gate in front of it
+
+`member.subaccount.open` opens a sub-account. Its final step posts to the core and
+**cannot be undone**; pressing it twice opens two accounts.
+
+```bash
+CAP=capabilities/mockbank-core/member.subaccount.open.json
+ARGS="-p member_number=12345 -p product=Vacation Club Savings -p initial_deposit=250.00"
+
+./.venv/bin/python -m handshake.cli approve $CAP --by "your name"
+
+# Unattended: runs all nine safe steps, then stops at the irreversible one.
+./.venv/bin/python -m handshake.cli replay $CAP $ARGS
+curl -s http://127.0.0.1:8800/_admin/postings     # → [] — nothing was committed
+
+# Supervised: an irreversible step runs only with a named human accountable.
+./.venv/bin/python -m handshake.cli replay $CAP $ARGS --supervised "your name"
+curl -s http://127.0.0.1:8800/_admin/postings     # → one posting
+```
+
+The operator arrives at a filled-in confirmation screen with one decision left to
+make — the gate stops *at* the irreversible control, not before it. An automation
+that gives up early is not safe, it is useless.
+
+*This capability is **hand-authored**, not discovery-recorded: the free-tier quota ran
+out part-way through its discovery run (`evidence/discovery-02-write-partial/`). The
+artifact says so in its `provenance` block. The read capability above is
+discovery-recorded.*
+
 ### Regenerate all committed evidence
 
 ```bash
@@ -146,7 +175,7 @@ exact screen that stopped it. Act, then hand back; automation re-observes and re
 ## Tests
 
 ```bash
-./.venv/bin/python -m pytest -q          # 77 tests
+./.venv/bin/python -m pytest -q          # 85 tests
 ./.venv/bin/python -m pytest -q tests/test_end_to_end.py   # real browser + injected faults
 ```
 

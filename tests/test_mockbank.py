@@ -83,3 +83,46 @@ def test_submit_button_does_resolve_by_accessible_name():
     """The deliberate asymmetry: buttons carry their text."""
     html = signed_in().get("/search").text
     assert 'value="Search"' in html
+
+
+# ------------------------------------------------------------ the write flow
+
+
+def test_the_write_flow_reaches_a_confirmation_screen_before_committing():
+    """A confirmation screen is what makes the posting control the thing an
+    automation must not clear on its own authority."""
+    c = signed_in()
+    r = c.post("/member/12345/subaccount/review", data={"product": "S02", "deposit": "250.00"})
+    assert "CONFIRM SUB-ACCOUNT" in r.text
+    assert "Posting cannot be reversed" in r.text
+    assert "Post Sub-Account" in r.text
+    assert c.get("/_admin/postings").json()["postings"] == []  # nothing yet
+
+
+def test_posting_is_not_idempotent():
+    """The property the whole safety model is built against: a recovery that
+    re-runs its own steps would open a second account."""
+    c = signed_in()
+    c.post("/_admin/postings/clear")
+    payload = {"product": "S03", "deposit": "10.00"}
+
+    first = c.post("/member/23456/subaccount/post", data=payload)
+    assert "CNF-23456-001" in first.text
+
+    second = c.post("/member/23456/subaccount/post", data=payload)
+    assert "CNF-23456-002" in second.text
+    assert "2 sub-accounts have now been posted" in second.text
+    assert len(c.get("/_admin/postings").json()["postings"]) == 2
+
+    c.post("/_admin/postings/clear")
+
+
+def test_the_admin_journal_reports_what_was_committed():
+    """Used by tests to assert that a blocked run committed nothing — an
+    assertion about the app's state, not about our own logs."""
+    c = signed_in()
+    c.post("/_admin/postings/clear")
+    assert c.get("/_admin/postings").json()["postings"] == []
+    c.post("/member/23456/subaccount/post", data={"product": "C02", "deposit": "0"})
+    assert len(c.get("/_admin/postings").json()["postings"]) == 1
+    c.post("/_admin/postings/clear")

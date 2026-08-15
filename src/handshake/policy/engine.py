@@ -15,6 +15,9 @@ Brief §3.4 asks for two things and leaves the treatment of the second to us:
   - a distinction between safe/reversible and risky/irreversible actions, handled
     "conservatively — block, require confirmation, or flag — your call, justify it"
 
+Side-effect class is **declared**, not inferred from a control's visible text —
+see ``handshake.policy.archetype`` for why that distinction is load-bearing.
+
 Our answer, justified in REPORT.md §6: **risky actions are blocked during
 autonomous replay and escalated to a human**, rather than flagged-and-continued.
 A flag that nobody reads before the money moves is not a control. Escalation is
@@ -26,6 +29,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Any
 from urllib.parse import urlparse
 
 from handshake.surface.types import Action, ActionType
@@ -69,32 +73,6 @@ class Policy:
     denied_path_prefixes: tuple[str, ...] = ()
     allowed_actions: frozenset[ActionType] = frozenset(ActionType)
 
-    # Control names matching these markers are treated as irreversible whatever
-    # the flow says. Matched case-insensitively as substrings of the accessible
-    # name, because that is the text a human operator would have read before
-    # clicking.
-    irreversible_markers: tuple[str, ...] = (
-        "transfer",
-        "post ",
-        "submit payment",
-        "close account",
-        "delete",
-        "remove",
-        "issue check",
-        "wire",
-        "disburse",
-        "authorize",
-        "confirm payment",
-    )
-    elevated_markers: tuple[str, ...] = (
-        "save",
-        "update",
-        "create",
-        "open account",
-        "submit",
-        "apply",
-    )
-
     # When False, a risky action is escalated rather than executed. Discovery
     # runs set this True only under an explicit operator-present flag.
     allow_risky_without_human: bool = False
@@ -103,33 +81,46 @@ class Policy:
 
 
 class PolicyEngine:
-    def __init__(self, policy: Policy) -> None:
+    def __init__(self, policy: Policy, safety: Any = None) -> None:
         self.policy = policy
+        #: Declared side-effect classes for this archetype
+        #: (``handshake.policy.archetype``). When absent, only structurally safe
+        #: actions are treated as safe and everything else is ELEVATED — the
+        #: engine never guesses from button text.
+        self.safety = safety
 
     # ------------------------------------------------------------------ risk
 
-    def classify(self, action: Action, *, control_name: str = "") -> Risk:
-        """Classify an action's blast radius.
+    def classify(
+        self,
+        action: Action,
+        *,
+        control_name: str = "",
+        url: str = "",
+        routes: list[str] | None = None,
+    ) -> Risk:
+        """Classify an action's blast radius from *declared* configuration.
 
-        Read-only actions are structurally safe: no marker list can make an
-        ``observe`` dangerous. For anything that commits, the control's own
-        visible text is the evidence — which is exactly what the human operator
-        was going on.
+        Never from the control's visible text. Whether an action is irreversible
+        is a fact about the application, not about the wording someone chose for
+        a button — and "Continue" is a perfectly ordinary label for a control
+        that moves money. See ``handshake.policy.archetype``.
         """
         if action.type in (ActionType.READ, ActionType.WAIT_FOR, ActionType.FINISH):
             return Risk.SAFE
-        if action.type in (ActionType.TYPE, ActionType.SELECT):
-            # Typing into a field commits nothing by itself.
-            return Risk.SAFE
-        if action.type is ActionType.NAVIGATE:
+        if action.type in (ActionType.TYPE, ActionType.SELECT, ActionType.NAVIGATE):
             return Risk.SAFE
 
-        name = (control_name or "").strip().lower()
-        if any(marker in name for marker in self.policy.irreversible_markers):
-            return Risk.IRREVERSIBLE
-        if any(marker in name for marker in self.policy.elevated_markers):
-            return Risk.ELEVATED
-        return Risk.SAFE
+        if self.safety is not None:
+            risk, _why = self.safety.classify(
+                action.type, url=url, control_name=control_name, routes=routes
+            )
+            return risk
+
+        # No declaration available: fail toward caution rather than toward
+        # convenience. ELEVATED still runs, but is excluded from automatic
+        # recovery.
+        return Risk.ELEVATED
 
     # ----------------------------------------------------------------- check
 
@@ -139,8 +130,19 @@ class PolicyEngine:
         *,
         current_url: str = "",
         control_name: str = "",
+        declared_risk: Risk | None = None,
+        routes: list[str] | None = None,
     ) -> PolicyVerdict:
-        risk = self.classify(action, control_name=control_name)
+        """Evaluate one action.
+
+        ``declared_risk`` is the value recorded in the artifact and **approved by
+        a human**. When present it wins: replay enforces what the reviewer
+        signed off, rather than re-deriving a classification that might now
+        differ from the one on the page they read.
+        """
+        risk = declared_risk or self.classify(
+            action, control_name=control_name, url=current_url, routes=routes
+        )
 
         if action.type not in self.policy.allowed_actions:
             return PolicyVerdict(
@@ -149,11 +151,14 @@ class PolicyEngine:
 
         # Navigation is checked against its destination; everything else against
         # where we already are, since an in-page action cannot change origin.
-        target = action.url if action.type is ActionType.NAVIGATE else current_url
-        if target:
-            verdict = self._check_url(target, risk)
-            if verdict is not None:
+        if action.type is ActionType.NAVIGATE:
+            if action.url and (verdict := self._check_url(action.url, risk)) is not None:
                 return verdict
+        else:
+            # An in-page action must be allowed on *every* document on screen.
+            for candidate in routes or ([current_url] if current_url else []):
+                if (verdict := self._check_url(candidate, risk)) is not None:
+                    return verdict
 
         if risk is Risk.IRREVERSIBLE and not self.policy.allow_risky_without_human:
             return PolicyVerdict(
@@ -194,5 +199,6 @@ def default_policy(base_url: str) -> Policy:
     return Policy(
         allowed_origins=frozenset({f"{parsed.scheme}://{parsed.netloc}"}),
         allowed_path_prefixes=("/login", "/shell", "/nav", "/search", "/member"),
+        # /member covers the sub-account flow, which lives beneath it.
         denied_path_prefixes=("/logout",),
     )

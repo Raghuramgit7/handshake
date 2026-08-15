@@ -194,12 +194,36 @@ multi-operator arbitration. The mechanism is not mocked (`handshake handoff-demo
 
 **Allowlist:** origins *and* path prefixes, plus action types. Separate, because the
 interesting failure isn't "wandered to another site" but "wandered to `/admin` on the right
-site". **Risk:** `safe` / `elevated` / `irreversible`, from the control's visible text —
-what the operator was going on. §3.4 leaves treatment to us: **irreversible actions are
-blocked and escalated, not flagged.** A flag nobody reads before the money moves is not a
-control. **Data:** redaction at capture (never store-then-scrub); artifacts store how to
-obtain a value, never the value; and the recorder scrubs unconditionally as defence in
-depth.
+site".
+
+**Risk is declared, never inferred.** An earlier version read the control's visible text
+("post", "transfer" → irreversible). That fails in the direction that matters: a button
+labelled **"Continue"** that commits a transfer classifies as *safe*. Whether an action is
+irreversible is a fact about the *application*, not about wording chosen by whoever built
+the screen. So side-effect class is declared per archetype
+(`handshake.policy.archetype`), keyed on route + control, authored and reviewed alongside
+the signature catalogue. It is applied at **compile time**, so a reviewer sees the `risk`
+on every step while approving — and replay enforces the *reviewed* value rather than
+re-deriving one against a page that may have changed. **Undeclared controls default to
+`elevated`, not `safe`.**
+
+§3.4 leaves the treatment to us: **irreversible actions are blocked and escalated, not
+flagged.** A flag nobody reads before the money moves is not a control. Demonstrated
+against a real write capability (`member.subaccount.open`, whose last step posts to the
+core and is not idempotent):
+
+| Run | Outcome | The core's journal |
+|---|---|---|
+| Unattended | all nine safe steps run, then `ESCALATED` at `Post Sub-Account` | **0 postings** |
+| `--supervised <operator>` | `SUCCESS` | 1 posting |
+
+The gate stops **at** the irreversible control, not before it: the operator arrives at a
+filled-in confirmation screen with one decision left. An automation that gives up early is
+not safe, it is useless. Both arms are asserted against the *application's* journal rather
+than our own logs — "replay stopped" and "nothing was committed" are different claims.
+
+**Data:** redaction at capture (never store-then-scrub); artifacts store how to obtain a
+value, never the value; and the recorder scrubs unconditionally as defence in depth.
 
 That third layer exists because a leak assertion over *committed evidence* found a password
 and an account number on disk. Capture-time redaction covers what's read off a screen — not
@@ -212,13 +236,16 @@ blunt: **a credential in committed evidence survives in git history after you de
 
 ### Where this model would not hold
 
-- **Risk reads button text.** A "Continue" that posts a transfer classifies as `safe`.
-  Side-effect class belongs in archetype config, authored and reviewed — not inferred.
+- **Declared risk is only as good as the declaration.** The inference problem is gone, but
+  an archetype config that misses a control now falls to the `elevated` default — which
+  runs. Only `irreversible` blocks. Coverage of the config is the new dependency.
 - **The allowlist is route-level, not intent-level** — it can't tell reading an account from
   closing it if both live under `/member`.
 - **No idempotency keys.** Recovery won't re-run state-changing steps, but nothing detects
   that a *previous* run already posted. Real money movement needs a key round-tripped
-  through the app, which legacy cores rarely offer.
+  through the app, which legacy cores rarely offer; the practical mitigation is a
+  pre-check read, which `member.subaccount.open` *declares* as a precondition but does not
+  yet enforce.
 - **Redaction is best-effort on unlabelled data** — no recognised label and no recognisable
   shape means it passes through.
 - **Prompt injection is unaddressed.** Screen text becomes model context during discovery.
@@ -235,19 +262,23 @@ blunt: **a credential in committed evidence survives in git history after you de
 | UI-drift self-healing | Brief calls drift *secondary*; auto-repair makes the artifact stop describing replay |
 | Assisted LLM recovery on replay | Declined — muddies the determinism claim, the thing I most want crisp |
 | Second tenant variant | Time. Signature overrides tested; end-to-end demo not built |
-| **A write / irreversible capability** | **The most significant cut — below** |
+| Enforcing declared preconditions | Declared in the schema and on the write capability; not yet checked at replay |
+| Agent-facing capability catalog | Nearly free (the contract already emits JSON Schema) but not built |
 
-**The significant gap.** Only one capability was recorded, and it is read-only. The
-risky-action path is tested, but by marking an existing step `elevated` by hand rather than
-recording a genuine write flow. The brief's own examples include *"open a new sub-account
-and reach the confirmation screen"* — that flow is what would exercise irreversible-action
-gating, confirmation screens and idempotency for real.
+**Honest note on provenance.** Two capabilities ship. The read capability was recorded by
+a real discovery run. The write capability is **hand-authored** — the free-tier quota ran
+out part-way through its discovery run (`evidence/discovery-02-write-partial/`), and its
+purpose is to exercise irreversible-action gating, which does not depend on how the
+artifact was produced. Rather than leave that in a footnote, the schema carries a
+`provenance` block and a test asserts the distinction: a recorded artifact describes a flow
+that demonstrably ran, an authored one describes a flow somebody *believes* runs, and a
+reviewer must be able to tell them apart.
 
-**Next, in order:** (1) a write capability through a confirmation screen, closing the gap
-above; (2) a second tenant variant, turning §4 from prose into a passing test; (3) the
-agent-facing capability catalog — nearly free, since the contract already emits JSON Schema;
-(4) side-effect class as archetype config, removing the weakest link in §6; (5) multi-run
-stability scoring to gate `draft → approved`.
+**Next, in order:** (1) a second tenant variant, turning §4 from prose into a passing test;
+(2) enforce declared preconditions at replay — the practical answer to missing idempotency
+keys; (3) the agent-facing capability catalog; (4) multi-run stability scoring to gate
+`draft → approved`; (5) re-record the write capability once quota allows, so both
+capabilities are observed rather than one asserted.
 
 **Time-box:** roughly two focused days, per §9. 77 tests — unit tests need no network and
 no model; the end-to-end suite drives a real browser with injected faults.

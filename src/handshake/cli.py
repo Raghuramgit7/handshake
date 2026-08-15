@@ -22,6 +22,7 @@ from handshake.discovery.loop import DiscoveryLimits, DiscoveryRun
 from handshake.discovery.trace import Trace
 from handshake.evidence.recorder import RunRecorder, new_run_id
 from handshake.llm.gemini import GeminiClient
+from handshake.policy.archetype import mockbank_safety
 from handshake.policy.engine import PolicyEngine, default_policy
 from handshake.replay.engine import MissingInput, ReplayEngine, ReplayOptions
 from handshake.replay.signatures import mockbank_catalogue
@@ -82,7 +83,7 @@ async def _discover(*, goal: str, url: str, headless: bool, max_steps: int):
         run = DiscoveryRun(
             surface=surface,
             llm=GeminiClient(),
-            policy=PolicyEngine(default_policy(url)),
+            policy=PolicyEngine(default_policy(url), mockbank_safety()),
             recorder=recorder,
             limits=DiscoveryLimits(max_steps=max_steps),
         )
@@ -155,10 +156,36 @@ def replay(
     url: str = typer.Option("http://127.0.0.1:8800/login", "--url"),
     tenant: str = typer.Option("", "--tenant", help="tenant id for signature overrides"),
     headless: bool = typer.Option(True, "--headless/--headed"),
-    allow_draft: bool = typer.Option(False, "--allow-draft", help="supervised run of a draft"),
+    allow_draft: str = typer.Option(
+        "", "--allow-draft",
+        help="run an unapproved draft under supervision; requires your operator id",
+    ),
+    supervised: str = typer.Option(
+        "", "--supervised",
+        help=(
+            "authorise irreversible steps for this run; requires your operator id. "
+            "Without it, an irreversible step escalates instead of executing."
+        ),
+    ),
 ) -> None:
     """Replay a capability deterministically. No model is called."""
     inputs = dict(p.split("=", 1) for p in param)
+    if supervised:
+        # The "require confirmation" arm of §3.4. An irreversible step runs only
+        # with a named human accountable for it — an anonymous flag would be
+        # indistinguishable from having no gate.
+        typer.secho(
+            f"irreversible steps authorised for this run by {supervised!r}",
+            fg=typer.colors.MAGENTA,
+        )
+    if allow_draft:
+        # Naming the supervisor is the whole point of the flag. An anonymous
+        # override is indistinguishable from no gate at all, and this one would
+        # otherwise be trivially reachable from a scheduler.
+        typer.secho(
+            f"running an unapproved draft under supervision by {allow_draft!r}",
+            fg=typer.colors.YELLOW,
+        )
     try:
         result = asyncio.run(
             _replay(
@@ -168,6 +195,7 @@ def replay(
                 tenant=tenant or None,
                 headless=headless,
                 allow_draft=allow_draft,
+                supervised=supervised,
             )
         )
     except MissingInput as exc:
@@ -207,7 +235,7 @@ def replay(
     raise typer.Exit(0 if result.ok else 2)
 
 
-async def _replay(*, capability, inputs, url, tenant, headless, allow_draft):
+async def _replay(*, capability, inputs, url, tenant, headless, allow_draft, supervised=""):
     artifact = load_artifact(capability)
     run_id = new_run_id("replay")
     recorder = RunRecorder(run_id=run_id, kind="replay")
@@ -215,12 +243,15 @@ async def _replay(*, capability, inputs, url, tenant, headless, allow_draft):
     recorder.register_secrets(*secrets.values())
     surface = await PlaywrightWebSurface.launch(headless=headless)
     try:
+        policy = default_policy(url)
+        policy.allow_risky_without_human = bool(supervised)
         engine = ReplayEngine(
             surface=surface,
-            policy=PolicyEngine(default_policy(url)),
+            policy=PolicyEngine(policy, mockbank_safety(tenant)),
             recorder=recorder,
             signatures=mockbank_catalogue(tenant),
             options=ReplayOptions(require_approval=not allow_draft),
+            supervisor=supervised or allow_draft or None,
         )
         return await engine.run(
             artifact,
