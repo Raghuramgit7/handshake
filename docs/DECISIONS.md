@@ -489,3 +489,46 @@ rebuilds an artifact from a saved trace. Two reasons this earns its place:
 - **Reviewability.** A compiler change can be evaluated by re-compiling the same trace
   and diffing the two artifacts, which is a far stronger review than reading the diff of
   the compiler itself.
+
+---
+
+## D-015 — Control transfer is a state machine, not a flag
+
+Brief §3.6 requires the human to operate *"the same live session the automation was
+using — not a fresh one"*. That single sentence decides the process topology: a surface
+held in a local variable dies when the function returns, leaving nothing to take over.
+So a session is a long-lived object with an explicit owner.
+
+**Why a state machine rather than an `is_human_driving` boolean:**
+
+| State | Why it exists |
+|---|---|
+| `AGENT` | Normal operation. |
+| `PENDING_HUMAN` | **A real state, not a transient.** The gap between "automation gave up" and "a person arrived" is minutes. During it *nobody* owns the session, and both actors are refused. Collapsing this into `HUMAN` would let an agent resume the moment it despaired. |
+| `HUMAN` | Operator holds it. The agent is refused. |
+| `RESUMING` | Handback is **not instantaneous**: automation re-observes before taking control back, because the human has almost certainly changed the screen. |
+| `CLOSED` | Terminal; accepts nothing. |
+
+Every actor calls `session.require(owner)` before acting, and illegal transitions raise
+rather than being tolerated. The property this buys: **two owners never act at once.** An
+agent still clicking while an operator types produces a screen neither intended — on a
+bank system that is an incident, not a bug.
+
+**Deliberate behaviour on operator disconnect:** control stays with the human rather than
+reverting to the agent. An automation that resumes on a screen a half-finished manual
+edit left behind is worse than one that waits for someone to come back.
+
+**Human actions are recorded against accessibility nodes, not coordinates.** This keeps a
+human's work in the same vocabulary the agent uses, which is what makes a human-assisted
+run reviewable beside an automated one — and what would allow one to be promoted into an
+artifact later. A coordinate never could (D-004).
+
+**What is mocked, and stated as such in the console's own docstring:** operator
+authentication, paging, on-call rotation, queue priority, multi-operator arbitration.
+Those are an operations product. The *mechanism* — same session, real input, real
+ownership, recorded actions — is not mocked.
+
+**Rejected alternatives:** a headed browser on the automation host is simpler but is not a
+handoff, since it only works if the operator is sitting at that machine; noVNC in a
+container is the production answer and far too heavy for this budget. CDP screencast plus
+input forwarding is a few hundred lines and genuinely remote.

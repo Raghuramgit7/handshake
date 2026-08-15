@@ -1,0 +1,23 @@
+{
+  "url": "http://127.0.0.1:8800/shell",
+  "title": "Core Banking System",
+  "controls": [
+    "[navf:64] link \"Member Inquiry\"",
+    "[navf:68] link \"Account Servicing\"",
+    "[navf:72] link \"Sign Off\"",
+    "[mainf:103] textbox",
+    "[mainf:109] textbox",
+    "[mainf:113] button \"Sign On\""
+  ],
+  "text": [
+    "MENU",
+    "Member Inquiry",
+    "Account Servicing",
+    "Sign Off",
+    "RIVERBEND CORE \u00a0|\u00a0 OPERATOR SIGN ON",
+    "Your session has timed out. Please sign on again.",
+    "Operator ID",
+    "Password",
+    "Sign On"
+  ]
+}

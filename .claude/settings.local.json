@@ -50,7 +50,13 @@
       "Bash(rm -rf evidence/__TRACKED_VAR__)",
       "Bash(./scripts/make_evidence.sh --replay-only)",
       "Bash(./.venv/bin/python -m pytest tests/test_end_to_end.py -q)",
-      "Bash(git checkout *)"
+      "Bash(git checkout *)",
+      "Bash(./.venv/bin/python -c \"import handshake.session.console; print\\('console ok'\\)\")",
+      "Bash(./.venv/bin/python -m pytest tests/test_handoff.py -q)",
+      "Bash(./.venv/bin/python -m handshake.cli handoff-demo --port 8801)",
+      "Bash(curl -sf http://127.0.0.1:8801/operator)",
+      "Bash(curl -s http://127.0.0.1:8801/operator/api/interventions)",
+      "Bash(pkill -f \"handshake.cli handoff-demo\")"
     ]
   }
 }

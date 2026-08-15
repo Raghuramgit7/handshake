@@ -11,6 +11,7 @@ import asyncio
 import json
 from pathlib import Path
 
+import httpx
 import typer
 from dotenv import load_dotenv
 
@@ -231,6 +232,99 @@ async def _replay(*, capability, inputs, url, tenant, headless, allow_draft):
             secrets=secrets,
         )
     finally:
+        recorder.close()
+        await surface.close()
+
+
+@app.command("handoff-demo")
+def handoff_demo(
+    capability: str = typer.Argument("capabilities/mockbank-core/member.savings_balance.read.json"),
+    url: str = typer.Option("http://127.0.0.1:8800/login", "--url"),
+    port: int = typer.Option(8801, "--port"),
+) -> None:
+    """Drive a replay into an escalation, then serve the operator console.
+
+    The session stays alive and frozen, waiting for a person. Open the printed
+    URL, take control of that same browser, act, and hand back.
+    """
+    asyncio.run(_handoff_demo(capability=capability, url=url, port=port))
+
+
+async def _handoff_demo(*, capability: str, url: str, port: int) -> None:
+    import uvicorn
+
+    from handshake.session.console import make_console
+    from handshake.session.interventions import INTERVENTIONS, InterventionReason
+    from handshake.session.registry import REGISTRY
+
+    artifact = load_artifact(capability)
+    # Mark the sign-on as state-changing, as a "post transaction" step would be.
+    # Recovery is then forbidden from replaying it, so an expiry escalates.
+    artifact.body.steps[2].risk = "elevated"
+
+    recorder = RunRecorder(run_id=new_run_id("handoff"), kind="replay")
+    secrets = {"operator_id": "jsmith", "password": "demo1234"}
+    recorder.register_secrets(*secrets.values())
+    surface = await PlaywrightWebSurface.launch(headless=True)
+
+    session = REGISTRY.create(
+        surface,
+        capability_id=artifact.contract.id,
+        run_id=recorder.run_id,
+        goal=artifact.contract.description,
+    )
+
+    async with httpx.AsyncClient() as client:
+        await client.post(f"{url.rsplit('/', 1)[0]}/_admin/fault/clear")
+        await client.post(f"{url.rsplit('/', 1)[0]}/_admin/fault?expire_session=true")
+
+    engine = ReplayEngine(
+        surface=surface,
+        policy=PolicyEngine(default_policy(url)),
+        recorder=recorder,
+        signatures=mockbank_catalogue(),
+        options=ReplayOptions(require_approval=False),
+    )
+    result = await engine.run(artifact, {"member_number": "12345"}, entry_url=url, secrets=secrets)
+
+    if result.kind.value != "escalated":
+        typer.secho(f"expected an escalation, got {result.kind.value}", fg=typer.colors.RED)
+        await surface.close()
+        raise typer.Exit(1)
+
+    observation = await surface.observe(screenshot=False)
+    session.request_takeover(result.escalation_reason)
+    intervention = INTERVENTIONS.raise_request(
+        session_id=session.id,
+        reason=InterventionReason.UNSAFE_RECOVERY,
+        summary=result.escalation_reason,
+        capability_id=artifact.contract.id,
+        goal=artifact.contract.description,
+        step_id=result.steps[-1].step_id if result.steps else "",
+        expected=result.steps[-1].expected if result.steps else "",
+        observed=result.steps[-1].observed if result.steps else "",
+        screen={
+            "url": observation.url,
+            "controls": [n.describe() for n in observation.interactive()][:20],
+        },
+    )
+
+    typer.echo("")
+    typer.secho("ESCALATED — a human is needed.", fg=typer.colors.MAGENTA, bold=True)
+    typer.echo(f"  reason      : {result.escalation_reason}")
+    typer.echo(f"  session     : {session.id} (owner={session.owner.value}, still live)")
+    typer.echo(f"  intervention: {intervention.id}")
+    typer.echo("")
+    typer.secho(f"  Take control:  http://127.0.0.1:{port}/operator", bold=True)
+    typer.echo("")
+    typer.echo("  You will be driving the SAME browser the automation was using.")
+    typer.echo("  Ctrl-C to stop.")
+
+    config = uvicorn.Config(make_console(), host="127.0.0.1", port=port, log_level="warning")
+    try:
+        await uvicorn.Server(config).serve()
+    finally:
+        session.close("demo ended")
         recorder.close()
         await surface.close()
 
