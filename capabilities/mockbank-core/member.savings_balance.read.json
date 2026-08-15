@@ -10,10 +10,10 @@
     },
     "side_effects": "read_only",
     "lifecycle": {
-      "state": "approved",
-      "approved_by": "raghuram",
-      "approved_at": "2026-08-15T00:48:57Z",
-      "note": "verified end to end"
+      "state": "draft",
+      "approved_by": null,
+      "approved_at": null,
+      "note": "Recorded by an LLM discovery run; not yet reviewed by a human."
     },
     "inputs": [
       {
