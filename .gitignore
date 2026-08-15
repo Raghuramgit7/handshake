@@ -22,3 +22,6 @@ venv/
 # Evidence is a deliverable and IS committed (see /evidence/).
 # Scratch runs are not.
 /evidence/_scratch/
+
+# Local tooling config — not part of the deliverable.
+.claude/
