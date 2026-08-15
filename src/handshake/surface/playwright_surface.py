@@ -307,12 +307,35 @@ class PlaywrightWebSurface:
         except Exception as exc:  # surfaced to the caller, never swallowed
             return ActionResult(ok=False, action=action, error=f"{type(exc).__name__}: {exc}")
 
+    def resolve_node_id(self, node_id: str | None) -> str | None:
+        """Map a caller-supplied node id onto one we actually handed out.
+
+        Models routinely drop the frame prefix, passing "29" for "main:29". An
+        unambiguous suffix match is the node the model meant — these ids are
+        cursors we issued this turn, not a namespace — so accepting it turns a
+        failed step into a successful one. An ambiguous match still fails.
+
+        This lives on the surface and is used by *every* caller, including the
+        loop's own bookkeeping. Resolving in two places is how a step ends up
+        succeeding on the screen while being recorded with no target at all —
+        which is exactly what happened before this existed.
+        """
+        if not node_id:
+            return None
+        if node_id in self._backend:
+            return node_id
+        candidates = [
+            known for known in self._backend if known.rsplit(":", 1)[-1] == node_id
+        ]
+        return candidates[0] if len(candidates) == 1 else None
+
     def _require_node(self, action: Action) -> str:
         if not action.node_id:
             raise SurfaceError(f"{action.type} requires a node_id")
-        if action.node_id not in self._backend:
+        resolved = self.resolve_node_id(action.node_id)
+        if resolved is None:
             raise NodeNotFound(action.node_id)
-        return action.node_id
+        return resolved
 
     async def _geometry(self, node_id: str) -> Rect:
         """Resolve a node's on-screen box *right now*.

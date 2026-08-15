@@ -27,7 +27,16 @@
       "Bash(git -c user.email=raghuram0311@gmail.com -c user.name=raghuram commit -q -m ' *)",
       "Bash(./.venv/bin/python -m handshake.cli discover --goal 'Sign in as operator jsmith with password demo1234, then look up member 12345 and read their current savings balance.' --url http://127.0.0.1:8800/login)",
       "Bash(./.venv/bin/python -c ' *)",
-      "Bash(./.venv/bin/python -m handshake.cli show-evidence discovery-20260814-144707)"
+      "Bash(./.venv/bin/python -m handshake.cli show-evidence discovery-20260814-144707)",
+      "Bash(./.venv/bin/python -c \"import handshake.discovery.loop; print\\('imports ok'\\)\")",
+      "Bash(./.venv/bin/python -c \"import handshake.cli; print\\('cli ok'\\)\")",
+      "Bash(./.venv/bin/python -m handshake.cli discover --goal 'Sign in as operator jsmith with password demo1234, then look up member 12345 and read their current savings balance.' --url http://127.0.0.1:8800/login --capability-id member.savings_balance.read --capability-name get_member_savings_balance)",
+      "Bash(./.venv/bin/python -m handshake.cli discover --goal 'Sign in as operator jsmith with password demo1234, then look up member 12345 and read the value shown beside the '\\\\''Savings Balance'\\\\'' label.' --url http://127.0.0.1:8800/login --capability-id member.savings_balance.read --capability-name get_member_savings_balance)",
+      "Bash(./.venv/bin/python -c \"import handshake.compiler.compile; print\\('ok'\\)\")",
+      "Bash(./.venv/bin/python -m pytest tests/test_compiler.py -q)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://127.0.0.1:8800/healthz)",
+      "Bash(./.venv/bin/python -c \"import handshake.llm.gemini, handshake.surface.playwright_surface; print\\('ok'\\)\")",
+      "Bash(./.venv/bin/python -m handshake.cli recompile discovery-20260814-152857 --capability-id member.savings_balance.read --capability-name get_member_savings_balance)"
     ]
   }
 }

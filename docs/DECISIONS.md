@@ -431,3 +431,61 @@ automated, the mock's screens are built to match those flows.
 depends on later parts of the brief. The *hostile-surface* and *fault-injection* properties
 above are independent of the flows, so they are safe to build early; the specific screens
 are not.
+
+---
+
+## D-012 — Sticky model fallback is a correctness requirement
+
+**Found in Phase 4.** A run failed with a 400 several steps in, after succeeding.
+
+Turn 1 was served by the fallback model (the primary was returning 503). Turn 2 then
+tried the *primary* again — and sent it conversation history produced by a different
+model family. Gemini 3.x attaches a `thought_signature` to every function call and
+rejects any follow-up whose history omits one; 2.5 does not produce them. The primary
+refused history the fallback had generated.
+
+**Rule.** Once a conversation falls back, it stays on that model for the rest of the
+conversation. Fallback is per-conversation, not per-request.
+
+This is not Gemini-specific. Anthropic models carry thinking-block signatures with the
+same property. The general form: **conversation history is model-family-specific; a
+fallback that switches mid-conversation is switching an implicit contract.**
+
+---
+
+## D-013 — Every literal must be scrubbed from *every* free-text field
+
+**Found by a leak assertion, three times, in three different places.** Each time the
+step bodies were already clean — which is exactly why the remaining path was easy to
+miss by inspection.
+
+| Leak | Field | Why it was missed |
+|---|---|---|
+| 1 | step `expect.text` | Parameterisation covered step *values*, not step *assertions*. An expectation asserting the recorded member id silently re-pins the artifact to that member. |
+| 2 | step `expect.text` on a password field | The rendered value is bullets, so it did not look like a secret. Asserting on it commits the password's **length**. |
+| 3 | `contract.description` and step `note` | Both are free text written by a human (the goal) or a model (its narration), and both routinely quote credentials verbatim: *"Type password demo1234 into the Password field."* |
+
+**Rules adopted:**
+- Test the **serialised document**, not individual fields. A per-field assertion stops
+  being complete the moment a field is added; a whole-document check does not.
+- Sanitise free text **after** the step loop, when the full set of promoted literals is
+  known.
+- Treat anything written by a human or a model as untrusted with respect to secrets.
+
+The model's narration is still *kept* — a step whose stated rationale reads oddly is the
+cheapest available signal of a bad recording — but it is rewritten, so
+`"Type password demo1234"` becomes `"Type password {password}"`.
+
+---
+
+## D-014 — Recompilation must not require a new discovery run
+
+Compilation is deterministic and involves no model, so `handshake recompile <run_id>`
+rebuilds an artifact from a saved trace. Two reasons this earns its place:
+
+- **Cost and iteration speed.** Every compiler fix during Phase 4 would otherwise have
+  cost a live LLM run. On a free tier that is also a quota question: this phase hit a
+  429 and would have stalled without it.
+- **Reviewability.** A compiler change can be evaluated by re-compiling the same trace
+  and diffing the two artifacts, which is a far stronger review than reading the diff of
+  the compiler itself.

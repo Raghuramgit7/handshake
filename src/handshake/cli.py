@@ -14,7 +14,10 @@ from pathlib import Path
 import typer
 from dotenv import load_dotenv
 
+from handshake.artifact.store import save_artifact
+from handshake.compiler.compile import Compiler
 from handshake.discovery.loop import DiscoveryLimits, DiscoveryRun
+from handshake.discovery.trace import Trace
 from handshake.evidence.recorder import RunRecorder, new_run_id
 from handshake.llm.gemini import GeminiClient
 from handshake.policy.engine import PolicyEngine, default_policy
@@ -30,8 +33,10 @@ def discover(
     url: str = typer.Option("http://127.0.0.1:8800/login", "--url", help="Entry point."),
     headless: bool = typer.Option(True, "--headless/--headed"),
     max_steps: int = typer.Option(24, "--max-steps"),
+    capability_id: str = typer.Option("", "--capability-id", help="e.g. member.savings_balance.read"),
+    capability_name: str = typer.Option("", "--capability-name", help="tool name for callers"),
 ) -> None:
-    """Run an LLM-driven discovery run and record the trace to /evidence/."""
+    """Run an LLM-driven discovery run, record it, and compile a capability."""
     trace = asyncio.run(_discover(goal=goal, url=url, headless=headless, max_steps=max_steps))
 
     typer.echo("")
@@ -43,7 +48,22 @@ def discover(
     if trace.summary:
         typer.echo(f"summary: {trace.summary}")
     typer.echo(f"evidence: evidence/{trace.run_id}/")
-    raise typer.Exit(0 if trace.succeeded else 1)
+
+    if not trace.succeeded:
+        raise typer.Exit(1)
+
+    result = Compiler().compile(
+        trace,
+        capability_id=capability_id or "capability.recorded",
+        name=capability_name or "recorded_capability",
+        description=goal,
+    )
+    path = save_artifact(result.artifact)
+    typer.echo("")
+    typer.secho(f"compiled: {path}", bold=True)
+    for note in result.notes:
+        typer.echo(f"  - {note}")
+    raise typer.Exit(0)
 
 
 async def _discover(*, goal: str, url: str, headless: bool, max_steps: int):
@@ -64,6 +84,36 @@ async def _discover(*, goal: str, url: str, headless: bool, max_steps: int):
     finally:
         recorder.close()
         await surface.close()
+
+
+@app.command()
+def recompile(
+    run_id: str = typer.Argument(..., help="e.g. discovery-20260814-152857"),
+    capability_id: str = typer.Option("capability.recorded", "--capability-id"),
+    capability_name: str = typer.Option("recorded_capability", "--capability-name"),
+) -> None:
+    """Re-compile a capability from a saved trace, without calling any model.
+
+    Compilation is deterministic, so a compiler fix should not cost a fresh
+    discovery run. It also makes compiler changes reviewable: re-compile the
+    same trace and diff the two artifacts.
+    """
+    path = Path("evidence") / run_id / "trace.json"
+    if not path.exists():
+        typer.secho(f"no trace at {path}", fg=typer.colors.RED)
+        raise typer.Exit(1)
+
+    trace = Trace.from_json(json.loads(path.read_text(encoding="utf-8")))
+    result = Compiler().compile(
+        trace,
+        capability_id=capability_id,
+        name=capability_name,
+        description=trace.goal,
+    )
+    out = save_artifact(result.artifact)
+    typer.secho(f"compiled: {out}", bold=True)
+    for note in result.notes:
+        typer.echo(f"  - {note}")
 
 
 @app.command("show-evidence")

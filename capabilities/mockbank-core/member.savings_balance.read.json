@@ -1,0 +1,299 @@
+{
+  "schema_version": "1.0",
+  "contract": {
+    "id": "member.savings_balance.read",
+    "name": "get_member_savings_balance",
+    "description": "Sign in as operator {operator_id} with password {password}, then look up member {member_number} and read the value shown beside the 'Savings Balance' label.",
+    "app": {
+      "archetype": "mockbank-core",
+      "version_range": "*"
+    },
+    "side_effects": "read_only",
+    "lifecycle": {
+      "state": "draft",
+      "note": "Recorded by an LLM discovery run; not yet reviewed by a human."
+    },
+    "inputs": [
+      {
+        "name": "operator_id",
+        "type": "string",
+        "required": true,
+        "description": "Operator identity for \u201cOperator ID\u201d, resolved at run time.",
+        "sensitive": true,
+        "secret_ref": "mockbank-core.operator_id"
+      },
+      {
+        "name": "password",
+        "type": "string",
+        "required": true,
+        "description": "Credential for \u201cPassword\u201d, resolved at run time.",
+        "sensitive": true,
+        "secret_ref": "mockbank-core.password"
+      },
+      {
+        "name": "member_number",
+        "type": "integer",
+        "required": true,
+        "description": "Value for \u201cMember Number\u201d.",
+        "pattern": "^\\d{5}$",
+        "sensitive": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "savings_balance",
+        "type": "currency",
+        "description": "Read from the screen beside \u201cSavings\u201d.",
+        "sensitive": false
+      }
+    ],
+    "preconditions": [
+      "operator session can be established"
+    ],
+    "business_outcomes": [
+      {
+        "code": "MEMBER_NOT_FOUND",
+        "description": "The member number does not exist in the core."
+      },
+      {
+        "code": "PERMISSION_DENIED",
+        "description": "The operator is not authorised to view this member."
+      },
+      {
+        "code": "VALIDATION_ERROR",
+        "description": "The supplied member number was rejected by the form."
+      }
+    ]
+  },
+  "body": {
+    "steps": [
+      {
+        "id": "s1",
+        "action": "type",
+        "target": {
+          "strategies": [
+            {
+              "kind": "label_proximity",
+              "confidence": 0.75,
+              "role": "textbox",
+              "label": "Operator ID",
+              "frame": "main"
+            },
+            {
+              "kind": "ordinal_in_role",
+              "confidence": 0.4,
+              "role": "textbox",
+              "index": 0,
+              "frame": "main"
+            },
+            {
+              "kind": "structural_path",
+              "confidence": 0.25,
+              "role": "textbox",
+              "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/form[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[2]/textbox[1]",
+              "frame": "main"
+            }
+          ],
+          "describe": "textbox \u201cOperator ID\u201d"
+        },
+        "value": {
+          "$param": "operator_id"
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": "Type username {operator_id} into the Operator ID field."
+      },
+      {
+        "id": "s2",
+        "action": "type",
+        "target": {
+          "strategies": [
+            {
+              "kind": "label_proximity",
+              "confidence": 0.75,
+              "role": "textbox",
+              "label": "Password",
+              "frame": "main"
+            },
+            {
+              "kind": "ordinal_in_role",
+              "confidence": 0.4,
+              "role": "textbox",
+              "index": 1,
+              "frame": "main"
+            },
+            {
+              "kind": "structural_path",
+              "confidence": 0.25,
+              "role": "textbox",
+              "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/form[1]/LayoutTable[1]/none[1]/LayoutTableRow[2]/LayoutTableCell[2]/textbox[1]",
+              "frame": "main"
+            }
+          ],
+          "describe": "textbox \u201cPassword\u201d"
+        },
+        "value": {
+          "$param": "password"
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": "Type password {password} into the Password field."
+      },
+      {
+        "id": "s3",
+        "action": "click",
+        "target": {
+          "strategies": [
+            {
+              "kind": "role_name",
+              "confidence": 0.95,
+              "role": "button",
+              "name": "Sign On",
+              "frame": "main"
+            },
+            {
+              "kind": "ordinal_in_role",
+              "confidence": 0.4,
+              "role": "button",
+              "index": 0,
+              "frame": "main"
+            },
+            {
+              "kind": "structural_path",
+              "confidence": 0.25,
+              "role": "button",
+              "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/form[1]/LayoutTable[1]/none[1]/LayoutTableRow[3]/LayoutTableCell[1]/button[1]",
+              "frame": "main"
+            }
+          ],
+          "describe": "button \u201cSign On\u201d"
+        },
+        "expect": {
+          "kind": "url_contains",
+          "contains": "/shell",
+          "of": [],
+          "timeout_ms": 8000
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": "Click the 'Sign On' button to log in."
+      },
+      {
+        "id": "s4",
+        "action": "type",
+        "target": {
+          "strategies": [
+            {
+              "kind": "label_proximity",
+              "confidence": 0.75,
+              "role": "textbox",
+              "label": "Member Number",
+              "frame": "mainf"
+            },
+            {
+              "kind": "ordinal_in_role",
+              "confidence": 0.4,
+              "role": "textbox",
+              "index": 0,
+              "frame": "mainf"
+            },
+            {
+              "kind": "structural_path",
+              "confidence": 0.25,
+              "role": "textbox",
+              "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/form[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[2]/textbox[1]",
+              "frame": "mainf"
+            }
+          ],
+          "describe": "textbox \u201cMember Number\u201d"
+        },
+        "value": {
+          "$param": "member_number"
+        },
+        "expect": {
+          "kind": "value_equals",
+          "value": {
+            "$param": "member_number"
+          },
+          "of": [],
+          "timeout_ms": 8000
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": "Type member number {member_number} into the Member Number field."
+      },
+      {
+        "id": "s5",
+        "action": "click",
+        "target": {
+          "strategies": [
+            {
+              "kind": "role_name",
+              "confidence": 0.95,
+              "role": "button",
+              "name": "Search",
+              "frame": "mainf"
+            },
+            {
+              "kind": "ordinal_in_role",
+              "confidence": 0.4,
+              "role": "button",
+              "index": 0,
+              "frame": "mainf"
+            },
+            {
+              "kind": "structural_path",
+              "confidence": 0.25,
+              "role": "button",
+              "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/form[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[3]/button[1]",
+              "frame": "mainf"
+            }
+          ],
+          "describe": "button \u201cSearch\u201d"
+        },
+        "expect": {
+          "kind": "text_appears",
+          "text": "MEMBER DETAIL",
+          "of": [],
+          "timeout_ms": 8000
+        },
+        "risk": "safe",
+        "timeout_ms": 8000,
+        "note": "Click the 'Search' button to look up member {member_number}."
+      }
+    ],
+    "checkpoint": {
+      "kind": "text_appears",
+      "text": "MEMBER DETAIL",
+      "of": [],
+      "timeout_ms": 8000
+    },
+    "extract": [
+      {
+        "output": "savings_balance",
+        "target": {
+          "strategies": [
+            {
+              "kind": "label_proximity",
+              "confidence": 0.85,
+              "label": "Savings",
+              "frame": "mainf"
+            },
+            {
+              "kind": "structural_path",
+              "confidence": 0.25,
+              "role": "cell",
+              "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/table[1]/none[1]/row[2]/cell[3]",
+              "frame": "mainf"
+            }
+          ],
+          "describe": "value beside \u201cSavings\u201d"
+        },
+        "type": "currency"
+      }
+    ]
+  },
+  "recorded_from_run": "discovery-20260814-152857",
+  "recorded_with_model": "gemini-2.5-flash",
+  "recorded_at": "2026-08-15T00:42:00Z"
+}

@@ -22,6 +22,7 @@ into the prompt, not on the way out to disk (see ``handshake.policy.redaction``)
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass
 
@@ -303,6 +304,12 @@ class DiscoveryRun:
         self, index: int, call, obs: Observation, trace: Trace
     ) -> tuple[TraceStep, Observation]:
         action, output_name = self._to_action(call)
+        # Resolve through the surface so the loop's bookkeeping sees the same
+        # node the action will act on. Looking it up independently is how a step
+        # succeeds on screen but gets recorded with no target — and an untargeted
+        # step compiles into an unusable artifact.
+        if action.node_id:
+            action.node_id = self.surface.resolve_node_id(action.node_id) or action.node_id
         node = obs.by_id(action.node_id) if action.node_id else None
 
         step = TraceStep(
@@ -318,6 +325,17 @@ class DiscoveryRun:
             step.target_name = node.name
             step.target_path = node.path
             step.target_frame = node.frame
+            # Recorded so the compiler can describe this control later without
+            # re-running anything. `target_label` is what rescues a nameless
+            # input; `target_value_before` is what tells the compiler whether a
+            # value assertion would be discriminating or vacuous (D-011).
+            step.target_label = find_label_for(obs, node)
+            step.target_value_before = node.value
+            same_role = [
+                n for n in obs.nodes if n.role is node.role and n.frame == node.frame
+            ]
+            if node in same_role:
+                step.target_ordinal = same_role.index(node)
 
         verdict = self.policy.check(
             action, current_url=obs.url, control_name=node.name if node else ""
@@ -353,17 +371,28 @@ class DiscoveryRun:
         else:
             step.error = result.error
 
+        after = await self.surface.observe()
+        step.after_url = after.url
+        step.after_title = after.title
+        before_texts = {n.name.strip() for n in obs.text_nodes() if n.name.strip()}
+        step.new_texts = [
+            t
+            for t in (n.name.strip() for n in after.text_nodes())
+            if t and t not in before_texts and len(t) <= 80
+        ][:12]
+
         self.recorder.event(
             "step",
             index=index,
             action=action.type.value,
-            target=f"{step.target_role}:{step.target_name}"[:120],
+            target=f"{step.target_role}:{step.target_name or step.target_label}"[:120],
             outcome=step.outcome.value,
             risk=step.risk.value,
             why=step.model_reason,
             error=step.error,
+            navigated=step.after_url != step.before_url,
         )
-        return step, await self.surface.observe()
+        return step, after
 
     @staticmethod
     def _to_action(call) -> tuple[Action, str | None]:
@@ -390,21 +419,55 @@ class DiscoveryRun:
         return Action(type=ActionType.WAIT_FOR, value="0.1", reason=reason), None
 
 
-def find_label_for(obs: Observation, node: AXNode) -> str:
-    """Best-effort human label for a nameless control.
+# Text that is a *value*, not a label. A locator anchored on one of these is
+# circular: it can only ever find the record it was recorded against.
+_VALUE_SHAPED = re.compile(
+    r"""^\s*(?:
+          [$€£]\s?[\d,]+\.?\d*      # currency
+        | \d[\d,./-]*                # numbers, dates, ids
+        | [*\d]{3}-[*\d]{2}-\d{4}   # ssn, masked or not
+        | \d{4}-\d{5}-[A-Z]\d{2}    # account number
+      )\s*$""",
+    re.VERBOSE,
+)
 
-    Walks backwards from the control to the nearest preceding text node. In a
-    table-layout form that is the label cell immediately to its left, which is
-    exactly how the mock app (and its real-world ancestors) are built. Used by
-    the compiler to synthesise a label-proximity locator.
+
+def looks_like_label(text: str) -> bool:
+    """Is this text plausibly a field label rather than a field value?
+
+    Labels contain letters, are short, and are not money, dates, or identifiers.
+    The check matters more than it looks: anchoring an extraction on a value
+    produces a locator that works for exactly one record — the one used during
+    recording — and fails silently for every other. That failure mode is worse
+    than not extracting at all, because it looks like success in testing.
     """
-    if node.name:
-        return node.name
+    stripped = text.strip().rstrip(":")
+    if not stripped or len(stripped) > 40:
+        return False
+    if _VALUE_SHAPED.match(stripped):
+        return False
+    return any(ch.isalpha() for ch in stripped)
+
+
+def find_label_for(obs: Observation, node: AXNode) -> str:
+    """Best-effort human label for a control or a value.
+
+    For an interactive control with an accessible name, that name is the label.
+    Otherwise — a nameless input, or a value cell we are about to read — walk
+    backwards to the nearest preceding text that *looks like a label*. In a
+    table layout that is the label cell to its left, which is how the mock app
+    and its real-world ancestors are built.
+
+    The "looks like a label" filter is the important part. Without it, reading a
+    balance yields the balance itself as its own label.
+    """
+    if node.interactive and node.name.strip():
+        return node.name.strip()
     try:
         position = obs.nodes.index(node)
     except ValueError:
         return ""
-    for candidate in reversed(obs.nodes[:position]):
-        if candidate.role in (Role.TEXT, Role.CELL) and candidate.name.strip():
+    for candidate in reversed(obs.nodes[max(0, position - 12) : position]):
+        if candidate.role in (Role.TEXT, Role.CELL) and looks_like_label(candidate.name):
             return candidate.name.strip()
     return ""

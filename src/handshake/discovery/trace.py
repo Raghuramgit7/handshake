@@ -19,7 +19,7 @@ from enum import StrEnum
 from typing import Any
 
 from handshake.policy.engine import Decision, Risk
-from handshake.surface.types import Action, Observation
+from handshake.surface.types import Action, ActionType, Observation
 
 
 class StepOutcome(StrEnum):
@@ -43,6 +43,21 @@ class TraceStep:
     target_name: str = ""
     target_path: str = ""
     target_frame: str = ""
+    #: Visible text sitting beside the control. The only way to describe an
+    #: input whose accessible name is empty, which is the common case in
+    #: table-layout forms. Without it the compiler cannot build a
+    #: label-proximity locator and falls back to a brittle structural path.
+    target_label: str = ""
+    #: The control's value *before* the action. Lets the compiler tell whether a
+    #: value assertion would be discriminating (D-011) or vacuously true.
+    target_value_before: str | None = None
+    #: The ordinal of this control among same-role controls in its frame.
+    target_ordinal: int | None = None
+    #: What the action actually changed. The compiler synthesises expectations
+    #: from this rather than guessing, which is what keeps them discriminating.
+    after_url: str = ""
+    after_title: str = ""
+    new_texts: list[str] = field(default_factory=list)
     risk: Risk = Risk.SAFE
     decision: Decision = Decision.ALLOW
     policy_reason: str = ""
@@ -66,8 +81,16 @@ class TraceStep:
             "target": {
                 "role": self.target_role,
                 "name": self.target_name,
+                "label": self.target_label,
                 "path": self.target_path,
                 "frame": self.target_frame,
+                "ordinal": self.target_ordinal,
+                "value_before": self.target_value_before,
+            },
+            "after": {
+                "url": self.after_url,
+                "title": self.after_title,
+                "new_texts": self.new_texts[:12],
             },
             "policy": {
                 "risk": self.risk.value,
@@ -80,6 +103,45 @@ class TraceStep:
             "screenshot_ref": self.screenshot_ref,
             "at": self.at,
         }
+
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> TraceStep:
+        act, tgt, aft, pol = (
+            data.get("action", {}),
+            data.get("target", {}),
+            data.get("after", {}),
+            data.get("policy", {}),
+        )
+        return cls(
+            index=data["index"],
+            action=Action(
+                type=ActionType(act["type"]),
+                node_id=act.get("node_id"),
+                value=act.get("value"),
+                url=act.get("url"),
+            ),
+            outcome=StepOutcome(data["outcome"]),
+            before_url=data.get("before", {}).get("url", ""),
+            before_title=data.get("before", {}).get("title", ""),
+            target_role=tgt.get("role", ""),
+            target_name=tgt.get("name", ""),
+            target_label=tgt.get("label", ""),
+            target_path=tgt.get("path", ""),
+            target_frame=tgt.get("frame", ""),
+            target_ordinal=tgt.get("ordinal"),
+            target_value_before=tgt.get("value_before"),
+            after_url=aft.get("url", ""),
+            after_title=aft.get("title", ""),
+            new_texts=list(aft.get("new_texts", [])),
+            risk=Risk(pol.get("risk", "safe")),
+            decision=Decision(pol.get("decision", "allow")),
+            policy_reason=pol.get("reason", ""),
+            extracted=data.get("extracted"),
+            error=data.get("error"),
+            model_reason=data.get("model_reason", ""),
+            at=data.get("at", 0.0),
+        )
 
 
 class TraceStatus(StrEnum):
@@ -119,6 +181,28 @@ class Trace:
         is just the trivial filter that everything downstream starts from.
         """
         return [s for s in self.steps if s.outcome is StepOutcome.OK]
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> Trace:
+        """Rebuild a trace from its recorded form.
+
+        Compilation is deterministic and involves no model, so improving the
+        compiler should never require paying for a fresh discovery run. This is
+        also what makes compiler behaviour reviewable: the same recorded trace
+        can be re-compiled and the two artifacts diffed.
+        """
+        return cls(
+            run_id=data["run_id"],
+            goal=data["goal"],
+            target_url=data["target_url"],
+            steps=[TraceStep.from_json(s) for s in data.get("steps", [])],
+            status=TraceStatus(data["status"]),
+            summary=data.get("summary", ""),
+            outputs=dict(data.get("outputs", {})),
+            model=data.get("model", ""),
+            started_at=data.get("started_at", 0.0),
+            ended_at=data.get("ended_at", 0.0),
+        )
 
     def to_json(self) -> dict[str, Any]:
         return {

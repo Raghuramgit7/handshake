@@ -89,6 +89,9 @@ class GeminiClient:
         self.fallback_model = fallback_model
         self._max_attempts = max_attempts
         self._timeout_s = timeout_s
+        # Once a conversation has fallen back, it stays on that model. See
+        # `complete` for why this is correctness, not an optimisation.
+        self._pinned: str | None = None
 
     async def complete(
         self,
@@ -115,19 +118,36 @@ class GeminiClient:
         if system:
             body["systemInstruction"] = {"parts": [{"text": system}]}
 
-        models = [self.model] + ([self.fallback_model] if self.fallback_model else [])
-        last_error: Exception | None = None
+        # Sticky fallback. Once a turn has been served by the fallback model,
+        # every later turn in this conversation must go to the same model.
+        #
+        # This is a correctness requirement, not a preference. Model families
+        # differ in what they attach to a function call and what they demand
+        # back: Gemini 3.x adds a `thought_signature` and rejects any follow-up
+        # whose history omits one, while 2.5 does not produce them. So a
+        # conversation that falls back to 2.5 for one turn and then returns to
+        # 3.5 sends history the primary refuses — a hard 400 several steps into
+        # a run that was going fine. Found exactly that way.
+        if self._pinned:
+            models = [self._pinned]
+        else:
+            models = [self.model] + ([self.fallback_model] if self.fallback_model else [])
 
+        last_error: Exception | None = None
         for index, model in enumerate(models):
             try:
                 payload = await self._call_with_retry(model, body)
-                return self._parse(payload, model=model, fallback=index > 0)
             except LLMUnavailable as exc:
-                # Persistent unavailability on the primary is exactly what the
-                # fallback exists for; try the next model rather than failing
-                # a run that is dozens of steps in.
+                # Persistent unavailability is exactly what the fallback exists
+                # for; try the next model rather than losing a run that is
+                # dozens of steps in.
                 last_error = exc
                 continue
+
+            used_fallback = model != self.model
+            if used_fallback:
+                self._pinned = model
+            return self._parse(payload, model=model, fallback=used_fallback)
 
         raise LLMUnavailable(f"all models exhausted: {last_error}")
 
