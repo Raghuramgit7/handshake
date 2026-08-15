@@ -377,3 +377,31 @@ def test_model_narration_is_kept_but_sanitised():
     note = artifact.body.steps[0].note
     assert "hunter2" not in note
     assert "{password}" in note
+
+
+def test_the_label_beside_a_value_is_preferred_over_one_further_away():
+    """Nearest-label selection, which is what actually ships.
+
+    Named carefully: an earlier version of this test claimed to prove that an
+    *ambiguous* label is rejected, which it did not — the synthetic screen it
+    used happened to put the distinctive label nearest, so it passed either way.
+    A test whose name overstates what it checks is worse than no test, because
+    it retires the question.
+    """
+    from handshake.discovery.loop import find_label_for
+    from handshake.surface.types import AXNode, Observation, Role
+
+    def n(node_id, role, name):
+        return AXNode(node_id=node_id, role=role, name=name, frame="mainf")
+
+    obs = Observation(
+        url="http://host/member/12345",
+        title="Member Detail",
+        nodes=[
+            n("c1", Role.CELL, "Savings"),          # grid column value
+            n("c2", Role.CELL, "$4,823.19"),
+            n("c3", Role.CELL, "Savings Balance"),  # the real, unique label
+            n("c4", Role.CELL, "$4,823.19"),
+        ],
+    )
+    assert find_label_for(obs, obs.nodes[3]) == "Savings Balance"

@@ -484,13 +484,27 @@ def find_label_for(obs: Observation, node: AXNode) -> str:
     """Best-effort human label for a control or a value.
 
     For an interactive control with an accessible name, that name is the label.
-    Otherwise — a nameless input, or a value cell we are about to read — walk
-    backwards to the nearest preceding text that *looks like a label*. In a
-    table layout that is the label cell to its left, which is how the mock app
-    and its real-world ancestors are built.
+    Otherwise — a nameless input, or a value cell about to be read — walk
+    backwards to the nearest text that *looks like a label*. In a table layout
+    that is the cell to its left, which is how the mock app and its real-world
+    ancestors are built.
 
-    The "looks like a label" filter is the important part. Without it, reading a
-    balance yields the balance itself as its own label.
+    The shape filter is the load-bearing part: text that is a *value* (money,
+    dates, identifiers) cannot be a label. Without it, reading a balance yields
+    the balance as its own label, and the resulting locator only ever finds the
+    record it was recorded against.
+
+    **Known limit — nearest, not most distinctive.** A nearer but ambiguous label
+    wins over a farther unique one. On the member screen the accounts grid
+    labels a balance "Savings" (the account type) while the summary row labels
+    one "Savings Balance"; both are correct for the node they sit beside, but
+    "Savings" is the weaker anchor if the grid ever holds two savings accounts.
+    A uniqueness-preferring variant was tried and reverted: the accessibility
+    tree emits a cell and its inner StaticText as separate nodes, so occurrence
+    counting is unreliable, and the heuristic could pass over the *correct*
+    nearest label in favour of a unique but unrelated one. Ranked locators and
+    the drift signal already cover the failure this would have prevented, so the
+    simpler rule stays.
     """
     if node.interactive and node.name.strip():
         return node.name.strip()

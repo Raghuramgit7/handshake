@@ -1,6 +1,11 @@
 # Build Plan
 
-Derived from [SPEC.md](SPEC.md); every choice traced in [DECISIONS.md](DECISIONS.md).
+> **Historical.** Written before implementation and kept unedited, so the plan can be
+> read against what was actually built. Several things here changed on contact —
+> most visibly, side-effect class moved from inference to declared config, and the
+> second `Surface` implementation was cut. [DECISIONS.md](DECISIONS.md) records why.
+
+Every choice traced in [DECISIONS.md](DECISIONS.md); section numbers refer to the brief.
 
 **Governing rule (Part 5):** a thin-but-real version of *every* core requirement beats a
 polished subset. Build the whole thread first, then deepen the three load-bearing pieces.
@@ -224,7 +229,7 @@ stability scoring.
 /REPORT.md                  7 mandated headings
 /evidence/                  discovery run · replay run · error replay · artifact
 /capabilities/              saved artifacts (JSON, git-diffable)
-/docs/                      SPEC.md · DECISIONS.md · PLAN.md  (linked from README)
+/docs/                      DECISIONS.md · PLAN.md  (linked from README)
 /src/
   surface/                  Surface protocol, playwright impl, fixture impl
   llm/                      LLMClient protocol, gemini impl

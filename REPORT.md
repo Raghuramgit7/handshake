@@ -88,8 +88,9 @@ directly as a tool definition.
 - **Credentials become `secret_ref`**, and are excluded from the caller-facing tool schema:
   the agent supplies the business input, the runtime supplies identity.
 - **Keyed to app archetype + version range, not tenant** (§4).
-- **`draft → approved`** gates unattended replay. The committed capability ships as a
-  *draft*: an approval is an assertion by a named person and doesn't travel in a repo.
+- **`draft → approved`** gates unattended replay. Both committed capabilities ship as
+  *drafts*: an approval is an assertion by a named person at a point in time, and does not
+  travel meaningfully in a repository.
 
 ## 3. Determinism & error handling
 
@@ -280,5 +281,5 @@ keys; (3) the agent-facing capability catalog; (4) multi-run stability scoring t
 `draft → approved`; (5) re-record the write capability once quota allows, so both
 capabilities are observed rather than one asserted.
 
-**Time-box:** roughly two focused days, per §9. 77 tests — unit tests need no network and
+**Time-box:** roughly two focused days, per §9. 87 tests — unit tests need no network and
 no model; the end-to-end suite drives a real browser with injected faults.

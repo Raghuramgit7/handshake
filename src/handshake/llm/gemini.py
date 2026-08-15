@@ -75,7 +75,7 @@ class GeminiClient:
         api_key: str | None = None,
         model: str = DEFAULT_MODEL,
         fallback_model: str | None = DEFAULT_FALLBACK,
-        max_attempts: int = 4,
+        max_attempts: int = 5,
         timeout_s: float = 90.0,
     ) -> None:
         key = api_key or os.environ.get("GEMINI_API_KEY", "")
@@ -170,6 +170,17 @@ class GeminiClient:
                         last = LLMUnavailable(
                             f"{model} returned {resp.status_code}: {resp.text[:200]}"
                         )
+                        # A 429 and a 503 need different patience. Overload
+                        # clears in seconds; a per-minute quota clears when the
+                        # minute does, so a backoff budget of ~20s guarantees
+                        # failure. Honour Retry-After when the provider sends
+                        # one, else wait out the window.
+                        if resp.status_code == 429:
+                            hinted = resp.headers.get("retry-after")
+                            delay = max(
+                                delay,
+                                float(hinted) if (hinted or "").isdigit() else 20.0,
+                            )
                     else:
                         # 400s are our fault — a malformed request will not fix
                         # itself, so retrying only wastes free-tier quota.

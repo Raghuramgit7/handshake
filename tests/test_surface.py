@@ -142,3 +142,40 @@ async def test_surface_offers_no_way_to_click_a_raw_coordinate():
 
     assert not hasattr(A, "x") and not hasattr(A, "y")
     assert "x" not in A.__slots__ and "y" not in A.__slots__
+
+
+async def test_a_value_is_never_its_own_label(surface, live_app):
+    """The load-bearing half of label detection, against the real screen.
+
+    A locator anchored on a value only ever finds the record it was recorded
+    against — and it passes every test run against that record, which is what
+    makes it dangerous. Each balance on this screen must be anchored on the
+    text beside it, never on the number itself.
+    """
+    from handshake.discovery.loop import find_label_for
+
+    await sign_in(surface, live_app)
+    obs = await surface.observe(screenshot=False)
+    box = next(n for n in obs.nodes if n.role == Role.TEXTBOX and n.frame == "mainf")
+    button = next(n for n in obs.nodes if n.role == Role.BUTTON and n.name.strip() == "Search")
+    await surface.act(Action(ActionType.TYPE, node_id=box.node_id, value="12345"))
+    await surface.act(Action(ActionType.CLICK, node_id=button.node_id))
+
+    detail = await surface.wait_until(
+        lambda o: any("MEMBER DETAIL" in n.name for n in o.text_nodes()), timeout_s=10
+    )
+    assert detail is not None
+
+    balances = [n for n in detail.text_nodes() if "4,823.19" in n.name]
+    assert balances, "the balance is not on screen"
+
+    labels = {find_label_for(detail, n) for n in balances}
+    assert labels, "no label was found for any balance node"
+    for label in labels:
+        assert "4,823" not in label          # never the value itself
+        assert any(c.isalpha() for c in label)
+        assert "Savings" in label            # the summary row and the grid both say so
+
+    # The summary row carries the more distinctive anchor, and is what the
+    # compiler records when the model reads that node.
+    assert find_label_for(detail, balances[-1]) == "Savings Balance"

@@ -1,7 +1,9 @@
 # Design Decisions & Open Questions
 
-Running log. Each entry: what was decided, why, what would change it.
-Nothing here is committed to code until the spec is complete enough to justify it.
+Running log. Each entry: what was decided, why, and what would change it — including
+the decisions that were wrong first and had to be reversed.
+
+Section numbers (§3.2, §3.6, …) refer to the brief.
 
 ---
 

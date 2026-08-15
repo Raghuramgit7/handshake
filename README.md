@@ -175,7 +175,7 @@ discovery-recorded.*
 ## Tests
 
 ```bash
-./.venv/bin/python -m pytest -q          # 85 tests
+./.venv/bin/python -m pytest -q          # 87 tests
 ./.venv/bin/python -m pytest -q tests/test_end_to_end.py   # real browser + injected faults
 ```
 
@@ -201,7 +201,7 @@ src/handshake/
 mockbank/      the target app: deliberately hostile, with injectable faults.
 capabilities/  compiled artifacts (JSON, diffable).
 evidence/      committed runs — see evidence/README.md.
-docs/          SPEC.md (the brief, transcribed) · DECISIONS.md · PLAN.md
+docs/          DECISIONS.md (the reasoning, including what was wrong first) · PLAN.md
 ```
 
 ### The target application
