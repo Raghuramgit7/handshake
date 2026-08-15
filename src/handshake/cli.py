@@ -72,6 +72,10 @@ def discover(
 async def _discover(*, goal: str, url: str, headless: bool, max_steps: int):
     run_id = new_run_id("discovery")
     recorder = RunRecorder(run_id=run_id, kind="discovery")
+    # The goal is free text a human typed and routinely names credentials.
+    for token in goal.split():
+        if len(token) >= 8 and any(c.isdigit() for c in token) and token.isalnum():
+            recorder.register_secrets(token)
     surface = await PlaywrightWebSurface.launch(headless=headless)
     try:
         run = DiscoveryRun(
@@ -206,6 +210,8 @@ async def _replay(*, capability, inputs, url, tenant, headless, allow_draft):
     artifact = load_artifact(capability)
     run_id = new_run_id("replay")
     recorder = RunRecorder(run_id=run_id, kind="replay")
+    secrets = {"operator_id": "jsmith", "password": "demo1234"}
+    recorder.register_secrets(*secrets.values())
     surface = await PlaywrightWebSurface.launch(headless=headless)
     try:
         engine = ReplayEngine(
@@ -222,7 +228,7 @@ async def _replay(*, capability, inputs, url, tenant, headless, allow_draft):
             # Demo credentials for the mock app. In production these come from a
             # secret manager keyed by `secret_ref`; they are never in the repo,
             # never in the artifact, and never in evidence.
-            secrets={"operator_id": "jsmith", "password": "demo1234"},
+            secrets=secrets,
         )
     finally:
         recorder.close()

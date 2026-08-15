@@ -1,0 +1,19 @@
+{
+  "url": "http://127.0.0.1:8800/shell",
+  "title": "Core Banking System",
+  "controls": [
+    "[navf:63] link \"Member Inquiry\"",
+    "[navf:67] link \"Account Servicing\"",
+    "[navf:71] link \"Sign Off\"",
+    "[mainf:123] link \"\u00ab Back to Inquiry\""
+  ],
+  "text": [
+    "MENU",
+    "Member Inquiry",
+    "Account Servicing",
+    "Sign Off",
+    "ACCESS RESTRICTED",
+    "You are not authorized to view member 34567. This record is restricted. Contact your branch administrator.",
+    "\u00ab Back to Inquiry"
+  ]
+}

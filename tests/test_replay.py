@@ -232,3 +232,46 @@ def test_a_failure_reports_step_expected_and_observed():
     )
     failure = result.to_json()["failure"]
     assert failure["step"] == "s4" and failure["expected"] and failure["observed"]
+
+
+# --------------------------------------------------------- evidence hygiene
+
+
+def test_the_recorder_scrubs_registered_secrets(tmp_path):
+    """Defence in depth, and warranted: a credential written into committed
+    evidence stays in the git history after the file is deleted.
+
+    Capture-time redaction covers what is read off a screen. It does not cover
+    a credential arriving by another route — and two did: the natural-language
+    goal a human types to start discovery, and the model's own narration of
+    what it is doing.
+    """
+    import json
+
+    from handshake.evidence.recorder import RunRecorder
+
+    recorder = RunRecorder(run_id="t", kind="replay", root=tmp_path)
+    recorder.register_secrets("demo1234")
+    recorder.event("step", why="Type password demo1234 into the field", n=1)
+    recorder.artifact_json({"nested": {"list": ["password is demo1234"]}}, "s.json")
+    recorder.close()
+
+    log = (tmp_path / "t" / "run.jsonl").read_text()
+    assert "demo1234" not in log
+    assert json.loads((tmp_path / "t" / "s.json").read_text())["nested"]["list"][0].endswith(
+        "«redacted»"
+    )
+
+
+def test_the_recorder_scrubs_regulated_patterns_without_being_told(tmp_path):
+    """Account numbers and SSNs are caught by shape, not by registration —
+    nobody has to remember to declare them."""
+    from handshake.evidence.recorder import RunRecorder
+
+    recorder = RunRecorder(run_id="t2", kind="replay", root=tmp_path)
+    recorder.event("screen", text="Account 0001-12345-S01 SSN 123-45-6789")
+    recorder.close()
+
+    log = (tmp_path / "t2" / "run.jsonl").read_text()
+    assert "0001-12345-S01" not in log
+    assert "123-45-6789" not in log

@@ -24,6 +24,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Any
 
+from handshake.policy.redaction import REDACTED, scrub
+
 EVIDENCE_ROOT = Path("evidence")
 
 
@@ -36,6 +38,9 @@ class RunRecorder:
     root: Path = EVIDENCE_ROOT
     # Declared so `slots=True` reserves it; opened in __post_init__.
     _log: IO[str] | None = field(default=None, init=False, repr=False)
+    #: Literal values that must never appear on disk — credentials the runtime
+    #: supplied for this run. See `register_secrets`.
+    _secrets: set[str] = field(default_factory=set, init=False, repr=False)
 
     def __post_init__(self) -> None:
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -46,12 +51,43 @@ class RunRecorder:
     def dir(self) -> Path:
         return self.root / self.run_id
 
+    def register_secrets(self, *values: str) -> None:
+        """Register literal values that must never reach disk.
+
+        Capture-time redaction (``handshake.policy.redaction``) handles what is
+        read off a *screen*, and pattern matching catches recognisable shapes
+        like SSNs and account numbers. Neither covers an arbitrary credential
+        arriving through some other path — and two did: the natural-language
+        goal a human typed to start discovery ("sign in with password
+        demo1234"), and the model's own narration of what it was doing.
+
+        So the recorder scrubs unconditionally as well. Defence in depth is
+        warranted here specifically because the failure is silent and permanent:
+        a credential written into committed evidence stays in the git history
+        after it is deleted.
+        """
+        self._secrets.update(v for v in values if v and len(v) >= 4)
+
+    def _clean(self, value: Any) -> Any:
+        """Scrub a value of any shape on its way to disk."""
+        if isinstance(value, str):
+            out = value
+            for secret in self._secrets:
+                if secret in out:
+                    out = out.replace(secret, REDACTED)
+            return scrub(out)[0]
+        if isinstance(value, dict):
+            return {k: self._clean(v) for k, v in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [self._clean(v) for v in value]
+        return value
+
     # ----------------------------------------------------------------- write
 
     def event(self, name: str, **fields: Any) -> None:
         """Append one structured line. The 'why' lives in these fields — a log
         that only records what happened is not debuggable."""
-        record = {"t": round(time.time(), 3), "event": name, **fields}
+        record = {"t": round(time.time(), 3), "event": name, **self._clean(fields)}
         assert self._log is not None
         self._log.write(json.dumps(record, default=str) + "\n")
         self._log.flush()
@@ -65,7 +101,9 @@ class RunRecorder:
 
     def artifact_json(self, payload: dict[str, Any], name: str) -> Path:
         path = self.dir / name
-        path.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
+        path.write_text(
+            json.dumps(self._clean(payload), indent=2, default=str), encoding="utf-8"
+        )
         return path
 
     def close(self, **summary: Any) -> None:

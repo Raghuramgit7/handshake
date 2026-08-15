@@ -1,0 +1,11 @@
+{% extends "_chrome.html" %}
+{% set title = 'Temporarily Unavailable' %}
+{% block body %}
+<!-- Recoverable: the service is busy, not broken. Replay waits and retries. -->
+<div class="hdr">SERVICE NOTICE</div>
+<div class="panel">
+<div class="err"><font color="#990000"><b>
+  This service is temporarily unavailable. Please try again.
+</b></font></div>
+</div>
+{% endblock %}

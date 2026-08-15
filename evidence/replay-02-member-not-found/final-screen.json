@@ -1,0 +1,23 @@
+{
+  "url": "http://127.0.0.1:8800/shell",
+  "title": "Core Banking System",
+  "controls": [
+    "[navf:63] link \"Member Inquiry\"",
+    "[navf:67] link \"Account Servicing\"",
+    "[navf:71] link \"Sign Off\"",
+    "[mainf:129] textbox = '99999'",
+    "[mainf:132] button \"Search\""
+  ],
+  "text": [
+    "MENU",
+    "Member Inquiry",
+    "Account Servicing",
+    "Sign Off",
+    "MEMBER INQUIRY",
+    "No member found for 99999.",
+    "Member Number",
+    "Enter a 5-digit member number and press Search.",
+    "Search",
+    "99999"
+  ]
+}

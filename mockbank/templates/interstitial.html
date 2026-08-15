@@ -1,0 +1,21 @@
+{% extends "_chrome.html" %}
+{% set title = 'Notice' %}
+{% block body %}
+<!-- An unexpected confirmation page of the kind legacy apps interpose without
+     warning (policy notices, EULA re-acceptance, survey prompts). Recoverable:
+     replay dismisses it via an allowlisted control and carries on. -->
+<div class="hdr">IMPORTANT NOTICE</div>
+<div class="panel">
+<table class="frm" border="0" cellpadding="0" cellspacing="0">
+  <tr><td><font color="#333333">
+    Our terms of service have been updated. Please acknowledge to continue.
+  </font></td></tr>
+  <tr><td style="padding-top:10px">
+    <form method="get" action="{{ back }}">
+      <input type="submit" value="Acknowledge and Continue" class="btn"
+             id="{{ control_id('btnAck') }}">
+    </form>
+  </td></tr>
+</table>
+</div>
+{% endblock %}

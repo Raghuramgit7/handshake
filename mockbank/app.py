@@ -21,6 +21,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from mockbank.data import find_member
+from mockbank.faults import FAULTS
 from mockbank.render import control_id, money
 
 TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
@@ -72,6 +73,76 @@ def login_redirect() -> RedirectResponse:
     # Legacy apps bounce you to login mid-flow rather than returning 401.
     # That behaviour is the point: replay must detect it by page signature.
     return RedirectResponse("/login?expired=1", status_code=303)
+
+
+# ------------------------------------------------------- fault injection
+
+
+@app.get("/_admin/fault")
+def read_faults():
+    return {
+        "expire_session": FAULTS.expire_session,
+        "interstitial": FAULTS.interstitial,
+        "app_error": FAULTS.app_error,
+        "transient": FAULTS.transient,
+        "slow_ms": FAULTS.slow_ms,
+        "fired": FAULTS.fired,
+    }
+
+
+@app.post("/_admin/fault")
+def arm_fault(
+    expire_session: bool = False,
+    interstitial: bool = False,
+    app_error: bool = False,
+    transient: bool = False,
+    slow_ms: int = 0,
+    once: bool = True,
+):
+    """Arm a fault. Test-only; a real core has no such endpoint.
+
+    Exists so that "replay survives a session expiry" is a property something
+    can verify, rather than a claim in a document.
+    """
+    FAULTS.expire_session = expire_session
+    FAULTS.interstitial = interstitial
+    FAULTS.app_error = app_error
+    FAULTS.transient = transient
+    FAULTS.slow_ms = slow_ms
+    FAULTS.once = once
+    return read_faults() | {"armed": True}
+
+
+@app.post("/_admin/fault/clear")
+def clear_faults():
+    fired = list(FAULTS.fired)
+    FAULTS.clear()
+    return {"cleared": True, "fired": fired}
+
+
+def apply_faults(request: Request, sid: str | None) -> HTMLResponse | None:
+    """Fire any armed fault. Returns a response to send instead, or None.
+
+    Ordered so the more disruptive faults win: a session that has expired should
+    not also render an interstitial.
+    """
+    if (delay := FAULTS.take_slow()) > 0:
+        time.sleep(delay / 1000)
+
+    if FAULTS.take("expire_session"):
+        SESSIONS.pop(sid or "", None)
+        return login_redirect()
+
+    if FAULTS.take("app_error"):
+        return page(request, "apperror.html")
+
+    if FAULTS.take("transient"):
+        return page(request, "transient.html")
+
+    if FAULTS.take("interstitial"):
+        return page(request, "interstitial.html", back=str(request.url.path))
+
+    return None
 
 
 # ---------------------------------------------------------------- auth
@@ -139,6 +210,8 @@ def nav(request: Request, mbsessionid: SidCookie = None):
 
 @app.get("/search", response_class=HTMLResponse)
 def search_form(request: Request, mbsessionid: SidCookie = None):
+    if (faulted := apply_faults(request, mbsessionid)) is not None:
+        return faulted
     if not current_session(mbsessionid):
         return login_redirect()
     return page(request, "search.html", error=None, member_id="")
@@ -150,6 +223,8 @@ def search_submit(
     member_number: str = Form(default=""),
     mbsessionid: SidCookie = None,
 ):
+    if (faulted := apply_faults(request, mbsessionid)) is not None:
+        return faulted
     if not current_session(mbsessionid):
         return login_redirect()
 
@@ -178,6 +253,8 @@ def member_detail(
     member_id: str,
     mbsessionid: SidCookie = None,
 ):
+    if (faulted := apply_faults(request, mbsessionid)) is not None:
+        return faulted
     if not current_session(mbsessionid):
         return login_redirect()
 

@@ -59,24 +59,40 @@ def _norm(text: str | None) -> str:
 
 
 def _same_frame(node: AXNode, strategy: LocatorStrategy) -> bool:
-    """Frame is a filter, not an identity.
-
-    A strategy recorded in ``mainf`` should prefer ``mainf``, but a tenant may
-    name its frames differently for the same vendor product. Treating a frame
-    mismatch as fatal would break cross-tenant reuse for no safety benefit, so
-    an unset or unmatched frame simply does not narrow the search.
-    """
     return not strategy.frame or node.frame == strategy.frame
 
 
+def _prefer_frame(nodes: list[AXNode], strategy: LocatorStrategy) -> list[AXNode]:
+    """Frame is a *preference*, not an identity.
+
+    A control recorded in one frame should be looked for there first, but a
+    frame mismatch must not be fatal. Two concrete reasons, both encountered:
+
+    - The same screen appears in different frames depending on how it was
+      reached. Sign-on is a top-level page normally, but renders *inside* the
+      app shell when a session expires mid-flow. A strict frame filter means
+      recovery cannot find the very controls it recorded.
+    - Tenants running the same vendor product name their frames differently,
+      so strictness would break cross-tenant reuse for no safety benefit.
+
+    So: matches in the recorded frame win; otherwise matches anywhere are
+    accepted, and the caller reports the fallback as drift.
+    """
+    if not strategy.frame:
+        return nodes
+    in_frame = [n for n in nodes if n.frame == strategy.frame]
+    return in_frame or nodes
+
+
 def _by_role_name(obs: Observation, s: LocatorStrategy) -> list[AXNode]:
-    return [
-        n
-        for n in obs.nodes
-        if _norm(n.name) == _norm(s.name)
-        and (not s.role or n.role.value == s.role)
-        and _same_frame(n, s)
-    ]
+    return _prefer_frame(
+        [
+            n
+            for n in obs.nodes
+            if _norm(n.name) == _norm(s.name) and (not s.role or n.role.value == s.role)
+        ],
+        s,
+    )
 
 
 def _by_label_proximity(obs: Observation, s: LocatorStrategy) -> list[AXNode]:
@@ -104,8 +120,8 @@ def _by_label_proximity(obs: Observation, s: LocatorStrategy) -> list[AXNode]:
             continue
 
         for candidate in obs.nodes[index + 1 : index + 9]:
-            if not _same_frame(candidate, s):
-                continue
+            if candidate.frame != node.frame:
+                continue  # a label cannot describe a control in another document
             if s.role and candidate.role.value != s.role:
                 continue
             # A value being *read* is a text/cell node; a control being *acted
@@ -113,11 +129,11 @@ def _by_label_proximity(obs: Observation, s: LocatorStrategy) -> list[AXNode]:
             if s.role or candidate.interactive or candidate.role in (Role.TEXT, Role.CELL):
                 matches.append(candidate)
                 break
-    return matches
+    return _prefer_frame(matches, s)
 
 
 def _by_text_equals(obs: Observation, s: LocatorStrategy) -> list[AXNode]:
-    return [n for n in obs.nodes if _norm(n.name) == _norm(s.text) and _same_frame(n, s)]
+    return _prefer_frame([n for n in obs.nodes if _norm(n.name) == _norm(s.text)], s)
 
 
 def _by_ordinal(obs: Observation, s: LocatorStrategy) -> list[AXNode]:
@@ -128,7 +144,7 @@ def _by_ordinal(obs: Observation, s: LocatorStrategy) -> list[AXNode]:
 
 
 def _by_path(obs: Observation, s: LocatorStrategy) -> list[AXNode]:
-    return [n for n in obs.nodes if n.path == s.path and _same_frame(n, s)]
+    return _prefer_frame([n for n in obs.nodes if n.path == s.path], s)
 
 
 _STRATEGIES = {

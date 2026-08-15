@@ -41,7 +41,16 @@
       "Bash(./.venv/bin/python -m handshake.cli --help)",
       "Bash(./.venv/bin/python -m handshake.cli approve capabilities/mockbank-core/member.savings_balance.read.json --by raghuram --note \"Phase 5 verification\")",
       "Bash(./.venv/bin/python -m handshake.cli replay capabilities/mockbank-core/member.savings_balance.read.json -p member_number=12345)",
-      "Bash(./.venv/bin/python -m handshake.cli replay capabilities/mockbank-core/member.savings_balance.read.json -p member_number=99999)"
+      "Bash(./.venv/bin/python -m handshake.cli replay capabilities/mockbank-core/member.savings_balance.read.json -p member_number=99999)",
+      "Bash(./.venv/bin/python -c \"import mockbank.app; print\\('imports ok'\\)\")",
+      "Bash(./.venv/bin/python -c \"import handshake.replay.engine; print\\('ok'\\)\")",
+      "Bash(chmod +x scripts/make_evidence.sh)",
+      "Bash(grep -v \"^discovery-20260814-152857$\")",
+      "Bash(read d *)",
+      "Bash(rm -rf evidence/__TRACKED_VAR__)",
+      "Bash(./scripts/make_evidence.sh --replay-only)",
+      "Bash(./.venv/bin/python -m pytest tests/test_end_to_end.py -q)",
+      "Bash(git checkout *)"
     ]
   }
 }

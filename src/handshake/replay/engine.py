@@ -95,8 +95,12 @@ class ReplayEngine:
             run_id=self.recorder.run_id,
         )
 
-        bindings = self._bind(artifact, inputs, secrets or {})
+        # Approval first. It is a gate on whether this capability may run at
+        # all, so checking it after input binding reports a missing-secret error
+        # for a capability that was never allowed to run — the wrong problem,
+        # and one that sends an operator hunting for a credential.
         self._check_approval(artifact)
+        bindings = self._bind(artifact, inputs, secrets or {})
 
         self.recorder.event(
             "replay.started",
@@ -110,15 +114,17 @@ class ReplayEngine:
         await self.surface.act(Action(type=ActionType.NAVIGATE, url=entry_url))
         obs = await self.surface.observe(screenshot=False)
 
-        for step in artifact.body.steps:
-            report, obs, terminal = await self._run_step(step, bindings, obs, result)
+        for index, step in enumerate(artifact.body.steps):
+            report, obs, terminal = await self._run_step(
+                step, bindings, obs, result, prefix=artifact.body.steps[:index]
+            )
             result.steps.append(report)
             if terminal is not None:
                 terminal.steps = result.steps
                 terminal.recoveries = result.recoveries
                 terminal.drift_signals = result.drift_signals
                 terminal.duration_ms = int((time.monotonic() - started) * 1000)
-                self._finish(terminal, obs)
+                await self._finish(terminal, obs)
                 return terminal
 
         # The flow ran. Now decide whether it ended where it was meant to.
@@ -135,7 +141,7 @@ class ReplayEngine:
                 result.observed = _observed(obs)
                 result.evidence_ref = self.recorder.screenshot(obs.screenshot, "checkpoint") or ""
             result.duration_ms = int((time.monotonic() - started) * 1000)
-            self._finish(result, obs)
+            await self._finish(result, obs)
             return result
 
         obs = checkpoint_obs
@@ -151,7 +157,7 @@ class ReplayEngine:
             result.outputs = outputs
 
         result.duration_ms = int((time.monotonic() - started) * 1000)
-        self._finish(result, obs)
+        await self._finish(result, obs)
         return result
 
     # ----------------------------------------------------------------- steps
@@ -162,6 +168,8 @@ class ReplayEngine:
         bindings: dict[str, str],
         obs: Observation,
         result: ReplayResult,
+        *,
+        prefix: list[Step],
     ) -> tuple[StepReport, Observation, ReplayResult | None]:
         started = time.monotonic()
         report = StepReport(
@@ -181,8 +189,26 @@ class ReplayEngine:
             report.duration_ms = int((time.monotonic() - started) * 1000)
             return report, obs, self._business(result, state.code, state.detail)
 
+        if state.kind is StateClass.HARD_FAILURE:
+            # The application faulted. Nothing replay can do but stop and say so
+            # clearly — retrying an app fault just produces the same fault more
+            # slowly, and pressing on would operate on an unknown screen.
+            report.observed = state.detail
+            report.error = state.code
+            report.duration_ms = int((time.monotonic() - started) * 1000)
+            return report, obs, self._failure(
+                result, step, report.expected, f"{state.code}: {state.detail}", obs
+            )
+
         if state.kind is StateClass.RECOVERABLE:
-            obs, recovered = await self._recover(state, step, obs, result)
+            obs, recovered, escalation = await self._recover(
+                state, step, obs, result, prefix=prefix, bindings=bindings
+            )
+            if escalation is not None:
+                report.observed = state.detail
+                report.error = escalation.escalation_reason
+                report.duration_ms = int((time.monotonic() - started) * 1000)
+                return report, obs, escalation
             if not recovered:
                 report.observed = state.detail
                 report.error = f"unrecoverable: {state.code}"
@@ -192,6 +218,22 @@ class ReplayEngine:
 
         node = None
         if step.target is not None:
+            # Wait for the control, do not demand it be there already. A control
+            # that has not appeared yet is a *symptom*; the screen says why. So
+            # on timeout we ask the classifier rather than reporting "locator
+            # failed" — which would describe a session expiry, an app fault and
+            # a slow page identically, and send an operator looking at selectors
+            # when the real answer is "the app logged you out".
+            found = await self.surface.wait_until(
+                lambda o: resolve(step.target, o).found,
+                timeout_s=step.timeout_ms / 1000,
+            )
+            # On timeout, look again before judging. `obs` still holds the screen
+            # from *before* this step — often captured before the page we are
+            # waiting on had even loaded — so classifying it reports "no known
+            # state" for a screen that is plainly showing an error banner.
+            obs = found if found is not None else await self.surface.observe()
+
             resolution = resolve(step.target, obs)
             report.resolved_by = resolution.resolved_by
             report.strategy_agreement = resolution.agreement()
@@ -203,13 +245,86 @@ class ReplayEngine:
                 self.recorder.event("replay.drift", step=step.id, detail=resolution.drift)
 
             if not resolution.found:
-                report.observed = "; ".join(resolution.verdicts)
+                state = self.signatures.classify(obs)
                 report.duration_ms = int((time.monotonic() - started) * 1000)
-                failure = self._failure(
-                    result, step, f"a control matching {step.target.describe!r}",
-                    "no locator strategy resolved", obs,
-                )
-                return report, obs, failure
+
+                if state.kind is StateClass.BUSINESS_OUTCOME:
+                    report.observed = state.detail
+                    return report, obs, self._business(result, state.code, state.detail)
+
+                if state.kind is StateClass.HARD_FAILURE:
+                    report.observed = state.detail
+                    report.error = state.code
+                    return report, obs, self._failure(
+                        result, step, report.expected,
+                        f"{state.code}: {state.detail}", obs,
+                    )
+
+                if state.kind is StateClass.RECOVERABLE:
+                    obs, recovered, escalation = await self._recover(
+                        state, step, obs, result, prefix=prefix, bindings=bindings
+                    )
+                    if escalation is not None:
+                        report.observed = state.detail
+                        return report, obs, escalation
+                    if recovered:
+                        again = await self.surface.wait_until(
+                            lambda o: resolve(step.target, o).found,
+                            timeout_s=step.timeout_ms / 1000,
+                        )
+                        if again is not None:
+                            obs = again
+                            resolution = resolve(step.target, obs)
+                            report.resolved_by = resolution.resolved_by
+                            report.strategy_agreement = resolution.agreement()
+
+                if not resolution.found:
+                    report.observed = f"{state.code or 'no known state'}; " + "; ".join(
+                        resolution.verdicts
+                    )
+                    return report, obs, self._failure(
+                        result, step,
+                        f"a control matching {step.target.describe!r}",
+                        report.observed, obs,
+                    )
+            # A weak fallback that resolves on an *exceptional* screen is the
+            # most dangerous outcome this system has: `ordinal_in_role` will
+            # happily find "the second textbox" on a session-expiry login page
+            # and type a member number into it. Before acting on anything the
+            # primary strategy did not find, check what screen we are on.
+            if (
+                resolution.strategy is not None
+                and resolution.strategy.confidence < 0.5
+                and step.target.strategies
+                and resolution.strategy.kind is not step.target.strategies[0].kind
+            ):
+                state = self.signatures.classify(obs)
+                if state.kind is StateClass.RECOVERABLE:
+                    obs, recovered, escalation = await self._recover(
+                        state, step, obs, result, prefix=prefix, bindings=bindings
+                    )
+                    if escalation is not None:
+                        report.observed = state.detail
+                        report.duration_ms = int((time.monotonic() - started) * 1000)
+                        return report, obs, escalation
+                    if recovered:
+                        again = await self.surface.wait_until(
+                            lambda o: resolve(step.target, o).found,
+                            timeout_s=step.timeout_ms / 1000,
+                        )
+                        obs = again or await self.surface.observe()
+                        resolution = resolve(step.target, obs)
+                        report.resolved_by = resolution.resolved_by
+                        report.strategy_agreement = resolution.agreement()
+                        if not resolution.found:
+                            report.observed = "; ".join(resolution.verdicts)
+                            report.duration_ms = int((time.monotonic() - started) * 1000)
+                            return report, obs, self._failure(
+                                result, step,
+                                f"a control matching {step.target.describe!r}",
+                                report.observed, obs,
+                            )
+
             node = resolution.node
 
         action = self._to_action(step, node, bindings)
@@ -244,10 +359,35 @@ class ReplayEngine:
         if after is None:
             obs = await self.surface.observe()
             state = self.signatures.classify(obs)
-            report.observed = _observed(obs)
-            report.duration_ms = int((time.monotonic() - started) * 1000)
+
             if state.kind is StateClass.BUSINESS_OUTCOME:
+                report.observed = state.detail
+                report.duration_ms = int((time.monotonic() - started) * 1000)
                 return report, obs, self._business(result, state.code, state.detail)
+
+            # An expectation can fail *because* something recoverable happened —
+            # most often a session that expired between acting and verifying.
+            # Treating that as a hard failure would report "expected MEMBER
+            # DETAIL, observed session has timed out", which names the symptom
+            # and hides the cause.
+            if state.kind is StateClass.RECOVERABLE:
+                obs, recovered, escalation = await self._recover(
+                    state, step, obs, result, prefix=prefix, bindings=bindings
+                )
+                if escalation is not None:
+                    report.observed = state.detail
+                    report.duration_ms = int((time.monotonic() - started) * 1000)
+                    return report, obs, escalation
+                if recovered:
+                    retried = await self._retry_step(step, bindings, obs, result)
+                    if retried is not None:
+                        report.ok = True
+                        report.observed = "recovered and retried"
+                        report.duration_ms = int((time.monotonic() - started) * 1000)
+                        return report, retried, None
+
+            report.observed = state.detail or _observed(obs)
+            report.duration_ms = int((time.monotonic() - started) * 1000)
             return report, obs, self._failure(result, step, report.expected, report.observed, obs)
 
         report.ok = True
@@ -262,6 +402,25 @@ class ReplayEngine:
             ms=report.duration_ms,
         )
         return report, after, None
+
+    async def _retry_step(
+        self, step: Step, bindings: dict[str, str], obs: Observation, result: ReplayResult
+    ) -> Observation | None:
+        """Re-run a single step after recovery. One attempt, no recursion."""
+        if step.target is None:
+            return None
+        found = await self.surface.wait_until(
+            lambda o: resolve(step.target, o).found, timeout_s=step.timeout_ms / 1000
+        )
+        if found is None:
+            return None
+        resolution = resolve(step.target, found)
+        if not resolution.found:
+            return None
+        if not (await self.surface.act(self._to_action(step, resolution.node, bindings))).ok:
+            return None
+        self.recorder.event("replay.retried_after_recovery", step=step.id)
+        return await self._verify(step, found, result)
 
     async def _verify(
         self, step: Step, before: Observation, result: ReplayResult
@@ -287,11 +446,75 @@ class ReplayEngine:
         )
 
     async def _recover(
-        self, state, step: Step, obs: Observation, result: ReplayResult
-    ) -> tuple[Observation, bool]:
-        """Handle a recoverable condition. Reported, never surfaced as failure."""
+        self,
+        state,
+        step: Step,
+        obs: Observation,
+        result: ReplayResult,
+        *,
+        prefix: list[Step],
+        bindings: dict[str, str],
+    ) -> tuple[Observation, bool, ReplayResult | None]:
+        """Handle a recoverable condition. Reported, never surfaced as failure.
+
+        The governing rule is what recovery is *allowed to re-run*.
+
+        Re-establishing a session means replaying the steps that got us here.
+        That is safe for a sign-in, and catastrophic for a funds transfer: the
+        worst outcome this system can produce is a flow that half-completes a
+        money movement and then completes the second half again on recovery.
+        So recovery may only re-execute steps marked ``safe``. If the prefix
+        contains anything that writes state, replay escalates to a human instead
+        of guessing — which is also why the escalation machinery is a dependency
+        of the error taxonomy rather than a separate feature.
+        """
         self.recorder.event("replay.recovering", step=step.id, condition=state.code)
+
+        if state.code == "session_expired":
+            unsafe = [s for s in prefix if s.risk != "safe"]
+            if unsafe:
+                reason = (
+                    f"session expired at {step.id}, but re-establishing it would re-run "
+                    f"state-changing step(s) {', '.join(s.id for s in unsafe)}. "
+                    "Refusing to replay them automatically."
+                )
+                self.recorder.event("replay.escalated", step=step.id, reason=reason)
+                return obs, False, ReplayResult(
+                    kind=ResultKind.ESCALATED,
+                    capability_id=result.capability_id,
+                    run_id=result.run_id,
+                    escalation_reason=reason,
+                )
+
+            refreshed = await self._reestablish(prefix, bindings, obs)
+            if refreshed is not None:
+                result.recoveries.append(
+                    Recovery(
+                        RecoveryKind.SESSION_EXPIRED,
+                        step.id,
+                        f"re-ran {len(prefix)} idempotent step(s) to re-establish the session",
+                    )
+                )
+                return refreshed, True, None
+            return obs, False, None
+
+        if state.code == "interstitial":
+            dismissed = await self._dismiss_interstitial(obs)
+            if dismissed is not None:
+                result.recoveries.append(
+                    Recovery(RecoveryKind.INTERSTITIAL_DISMISSED, step.id, state.detail)
+                )
+                return dismissed, True, None
+            return obs, False, None
+
+        # Transient conditions clear on the *next request*, not by waiting: the
+        # app served a "service busy" page and that page will sit there forever.
+        # So reload, then check. Bounded, because an unbounded retry against a
+        # system that posts transactions is how you post twice.
         for attempt in range(1, self.options.max_retries_per_step + 1):
+            await self.surface.act(
+                Action(type=ActionType.NAVIGATE, url=self.surface.page.url)
+            )
             refreshed = await self.surface.wait_until(
                 lambda o: self.signatures.classify(o).kind is not StateClass.RECOVERABLE,
                 timeout_s=3.0,
@@ -299,16 +522,56 @@ class ReplayEngine:
             if refreshed is not None:
                 result.recoveries.append(
                     Recovery(
-                        RecoveryKind(state.code)
-                        if state.code in set(RecoveryKind)
-                        else RecoveryKind.TRANSIENT_SLOW,
-                        step.id,
-                        state.detail,
-                        attempts=attempt,
+                        RecoveryKind.TRANSIENT_SLOW, step.id, state.detail, attempts=attempt
                     )
                 )
-                return refreshed, True
-        return obs, False
+                return refreshed, True, None
+        return obs, False, None
+
+    async def _reestablish(
+        self, prefix: list[Step], bindings: dict[str, str], obs: Observation
+    ) -> Observation | None:
+        """Re-run the idempotent prefix to get back to where we were."""
+        current = await self.surface.observe(screenshot=False)
+        for step in prefix:
+            if step.target is None:
+                continue
+            resolution = resolve(step.target, current)
+            if not resolution.found:
+                self.recorder.event("replay.reestablish_failed", step=step.id)
+                return None
+            action = self._to_action(step, resolution.node, bindings)
+            if not (await self.surface.act(action)).ok:
+                self.recorder.event("replay.reestablish_failed", step=step.id)
+                return None
+            current = await self.surface.observe(screenshot=False)
+        self.recorder.event("replay.reestablished", steps=len(prefix))
+        return current
+
+    async def _dismiss_interstitial(self, obs: Observation) -> Observation | None:
+        """Dismiss a known interstitial via an allowlisted control.
+
+        Allowlisted by name, not "click the only button on screen". An
+        interstitial is by definition unexpected, and clicking an unknown control
+        on a banking screen is exactly the move that turns a nuisance into an
+        incident.
+        """
+        allowed = ("acknowledge", "continue", "ok", "dismiss", "i agree")
+        for node in obs.interactive():
+            name = node.name.strip().casefold()
+            if any(marker in name for marker in allowed):
+                self.recorder.event("replay.dismissing", control=node.name)
+                if (await self.surface.act(Action(type=ActionType.CLICK, node_id=node.node_id))).ok:
+                    # Wait for the screen the dismissal navigates to. Observing
+                    # immediately catches the page mid-load, which then fails to
+                    # resolve and looks like the dismissal did not work.
+                    settled = await self.surface.wait_until(
+                        lambda o: self.signatures.classify(o).kind
+                        is not StateClass.RECOVERABLE,
+                        timeout_s=5.0,
+                    )
+                    return settled or await self.surface.observe(screenshot=False)
+        return None
 
     # ------------------------------------------------------------- utilities
 
@@ -420,9 +683,35 @@ class ReplayEngine:
         )
         return out
 
-    def _finish(self, result: ReplayResult, obs: Observation) -> None:
-        if result.kind is not ResultKind.SUCCESS and not result.evidence_ref:
-            result.evidence_ref = self.recorder.screenshot(obs.screenshot, "final") or ""
+    async def _finish(self, result: ReplayResult, obs: Observation) -> None:
+        """Write the terminal record, with a richer signal when things went wrong.
+
+        The screenshot is captured *here*, fresh from the surface, rather than
+        taken from `obs`. Ordinary observations are captured with
+        ``screenshot=False`` because a picture per step means dozens of images
+        of a bank screen per run — nearly all unread, all regulated data at
+        rest. On a failure the picture earns its cost, and it is the one moment
+        we are willing to pay it (§3.5).
+        """
+        if result.kind is not ResultKind.SUCCESS:
+            try:
+                shot = await self.surface.page.screenshot(type="png")
+                result.evidence_ref = (
+                    self.recorder.screenshot(shot, f"{result.kind.value}") or ""
+                )
+                # A DOM-free description of the final screen, so a reviewer can
+                # read what happened without opening the image.
+                self.recorder.artifact_json(
+                    {
+                        "url": obs.url,
+                        "title": obs.title,
+                        "controls": [n.describe() for n in obs.interactive()][:40],
+                        "text": [n.name for n in obs.text_nodes() if n.name][:60],
+                    },
+                    "final-screen.json",
+                )
+            except Exception as exc:  # pragma: no cover - evidence is best-effort
+                self.recorder.event("evidence.screenshot_failed", error=str(exc))
         self.recorder.event("replay.result", **result.to_json())
 
 

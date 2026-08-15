@@ -1,23 +1,23 @@
 {
-  "run_id": "discovery-20260814-144919",
-  "goal": "Sign in as operator jsmith with password demo1234, then look up member 12345 and read their current savings balance.",
+  "run_id": "discovery-\u00abredacted\u00bb",
+  "goal": "Sign in as operator \u00abredacted\u00bb with password \u00abredacted\u00bb, then look up member 12345 and read the value shown beside the 'Savings Balance' label.",
   "target_url": "http://127.0.0.1:8800/login",
   "status": "completed",
-  "summary": "Successfully logged in as operator jsmith, looked up member 12345, and retrieved their current savings balance: $4,823.19.",
+  "summary": "Successfully signed in as \u00abredacted\u00bb, looked up member 12345, and read the savings balance of $4,823.19.",
   "outputs": {
     "savings_balance": "$4,823.19"
   },
-  "model": "gemini-3.5-flash",
-  "started_at": 1786744159.6694221,
-  "ended_at": 1786744260.247485,
-  "step_count": 7,
+  "model": "gemini-2.5-flash",
+  "started_at": 1786746537.998089,
+  "ended_at": 1786749470.4811862,
+  "step_count": 6,
   "steps": [
     {
       "index": 0,
       "action": {
         "type": "type",
         "node_id": "main:29",
-        "value": "jsmith",
+        "value": "\u00abredacted\u00bb",
         "url": null
       },
       "outcome": "ok",
@@ -28,8 +28,18 @@
       "target": {
         "role": "textbox",
         "name": "",
+        "label": "Operator ID",
         "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/form[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[2]/textbox[1]",
-        "frame": "main"
+        "frame": "main",
+        "ordinal": 0,
+        "value_before": null
+      },
+      "after": {
+        "url": "http://127.0.0.1:8800/login",
+        "title": "Core Banking System - Sign On",
+        "new_texts": [
+          "\u00abredacted\u00bb"
+        ]
       },
       "policy": {
         "risk": "safe",
@@ -38,16 +48,16 @@
       },
       "extracted": null,
       "error": null,
-      "model_reason": "Enter the operator ID 'jsmith' into the Operator ID field",
+      "model_reason": "Type username \u00abredacted\u00bb into the Operator ID field.",
       "screenshot_ref": null,
-      "at": 1786744169.677506
+      "at": 1786746552.492413
     },
     {
       "index": 1,
       "action": {
         "type": "type",
         "node_id": "main:35",
-        "value": "demo1234",
+        "value": "\u00abredacted\u00bb",
         "url": null
       },
       "outcome": "ok",
@@ -58,8 +68,18 @@
       "target": {
         "role": "textbox",
         "name": "",
+        "label": "Password",
         "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/form[1]/LayoutTable[1]/none[1]/LayoutTableRow[2]/LayoutTableCell[2]/textbox[1]",
-        "frame": "main"
+        "frame": "main",
+        "ordinal": 1,
+        "value_before": null
+      },
+      "after": {
+        "url": "http://127.0.0.1:8800/login",
+        "title": "Core Banking System - Sign On",
+        "new_texts": [
+          "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
+        ]
       },
       "policy": {
         "risk": "safe",
@@ -68,9 +88,9 @@
       },
       "extracted": null,
       "error": null,
-      "model_reason": "Enter the password 'demo1234' into the Password field",
+      "model_reason": "Type password \u00abredacted\u00bb into the Password field.",
       "screenshot_ref": null,
-      "at": 1786744181.061512
+      "at": 1786746566.064696
     },
     {
       "index": 2,
@@ -88,8 +108,25 @@
       "target": {
         "role": "button",
         "name": "Sign On",
+        "label": "Sign On",
         "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/form[1]/LayoutTable[1]/none[1]/LayoutTableRow[3]/LayoutTableCell[1]/button[1]",
-        "frame": "main"
+        "frame": "main",
+        "ordinal": 0,
+        "value_before": null
+      },
+      "after": {
+        "url": "http://127.0.0.1:8800/shell",
+        "title": "Core Banking System",
+        "new_texts": [
+          "MENU",
+          "Member Inquiry",
+          "Account Servicing",
+          "Sign Off",
+          "MEMBER INQUIRY",
+          "Member Number",
+          "Enter a 5-digit member number and press Search.",
+          "Search"
+        ]
       },
       "policy": {
         "risk": "safe",
@@ -98,9 +135,9 @@
       },
       "extracted": null,
       "error": null,
-      "model_reason": "Click the Sign On button to log in",
+      "model_reason": "Click the 'Sign On' button to log in.",
       "screenshot_ref": null,
-      "at": 1786744189.282395
+      "at": 1786746578.857288
     },
     {
       "index": 3,
@@ -118,8 +155,18 @@
       "target": {
         "role": "textbox",
         "name": "",
+        "label": "Member Number",
         "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/form[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[2]/textbox[1]",
-        "frame": "mainf"
+        "frame": "mainf",
+        "ordinal": 0,
+        "value_before": null
+      },
+      "after": {
+        "url": "http://127.0.0.1:8800/shell",
+        "title": "Core Banking System",
+        "new_texts": [
+          "12345"
+        ]
       },
       "policy": {
         "risk": "safe",
@@ -128,9 +175,9 @@
       },
       "extracted": null,
       "error": null,
-      "model_reason": "Enter member number '12345' into the Search input field",
+      "model_reason": "Type member number 12345 into the Member Number field.",
       "screenshot_ref": null,
-      "at": 1786744198.8086421
+      "at": 1786746592.0815659
     },
     {
       "index": 4,
@@ -148,8 +195,29 @@
       "target": {
         "role": "button",
         "name": "Search",
+        "label": "Search",
         "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/form[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[3]/button[1]",
-        "frame": "mainf"
+        "frame": "mainf",
+        "ordinal": 0,
+        "value_before": null
+      },
+      "after": {
+        "url": "http://127.0.0.1:8800/shell",
+        "title": "Core Banking System",
+        "new_texts": [
+          "MEMBER DETAIL",
+          "ACCOUNTS",
+          "\u00ab Back to Inquiry",
+          "Account",
+          "Type",
+          "Balance",
+          "Status",
+          "\u00abredacted\u00bb",
+          "Savings",
+          "$4,823.19",
+          "Open",
+          "\u00abredacted\u00bb"
+        ]
       },
       "policy": {
         "risk": "safe",
@@ -158,42 +226,12 @@
       },
       "extracted": null,
       "error": null,
-      "model_reason": "Click Search to execute the member lookup",
+      "model_reason": "Click the 'Search' button to look up member 12345.",
       "screenshot_ref": null,
-      "at": 1786744226.8956668
+      "at": 1786746605.486794
     },
     {
       "index": 5,
-      "action": {
-        "type": "wait_for",
-        "node_id": null,
-        "value": "0.2",
-        "url": null
-      },
-      "outcome": "ok",
-      "before": {
-        "url": "http://127.0.0.1:8800/shell",
-        "title": "Core Banking System"
-      },
-      "target": {
-        "role": "",
-        "name": "",
-        "path": "",
-        "frame": ""
-      },
-      "policy": {
-        "risk": "safe",
-        "decision": "allow",
-        "reason": "within policy"
-      },
-      "extracted": null,
-      "error": null,
-      "model_reason": "",
-      "screenshot_ref": null,
-      "at": 1786744238.641401
-    },
-    {
-      "index": 6,
       "action": {
         "type": "read",
         "node_id": "mainf:161",
@@ -208,8 +246,16 @@
       "target": {
         "role": "cell",
         "name": "$4,823.19",
+        "label": "Savings",
         "path": "RootWebArea[1]/none[1]/none[1]/LayoutTable[1]/none[1]/LayoutTableRow[1]/LayoutTableCell[1]/none[1]/table[1]/none[1]/row[2]/cell[3]",
-        "frame": "mainf"
+        "frame": "mainf",
+        "ordinal": 6,
+        "value_before": null
+      },
+      "after": {
+        "url": "http://127.0.0.1:8800/shell",
+        "title": "Core Banking System",
+        "new_texts": []
       },
       "policy": {
         "risk": "safe",
@@ -220,7 +266,7 @@
       "error": null,
       "model_reason": "",
       "screenshot_ref": null,
-      "at": 1786744249.930131
+      "at": 1786746618.732961
     }
   ]
 }

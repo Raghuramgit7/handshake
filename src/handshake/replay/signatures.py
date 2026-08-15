@@ -161,6 +161,12 @@ def mockbank_catalogue(tenant: str | None = None) -> SignatureCatalogue:
                 "The session expired mid-flow; the app bounced to sign-on.",
             ),
             sig(
+                "interstitial",
+                StateClass.RECOVERABLE,
+                r"(terms of service have been updated|please acknowledge to continue)",
+                "An unexpected confirmation page was interposed.",
+            ),
+            sig(
                 "transient_error",
                 StateClass.RECOVERABLE,
                 r"(temporarily unavailable|please try again|service busy)",

@@ -1,0 +1,12 @@
+{% extends "_chrome.html" %}
+{% set title = 'System Error' %}
+{% block body %}
+<!-- A hard failure: nothing replay can do but stop and surface it. -->
+<div class="hdr">SYSTEM ERROR</div>
+<div class="panel">
+<div class="err"><font color="#990000"><b>
+  Unhandled exception in module ACCTINQ. Reference {{ control_id('err') }}.
+  Contact systems support.
+</b></font></div>
+</div>
+{% endblock %}
