@@ -6,7 +6,7 @@ both visible.
 
 The retry and fallback behaviour here is not defensive boilerplate. A four-call
 bake-off during model selection hit **both** a 503 ("high demand") and a 429
-(quota) — see docs/DECISIONS.md D-006. A discovery run makes dozens of sequential
+(quota) - see docs/DECISIONS.md D-006. A discovery run makes dozens of sequential
 calls, so transient provider failure is the normal case, not an edge case, and a
 loop without this simply dies half way through.
 """
@@ -132,7 +132,7 @@ class GeminiClient:
         # back: Gemini 3.x adds a `thought_signature` and rejects any follow-up
         # whose history omits one, while 2.5 does not produce them. So a
         # conversation that falls back to 2.5 for one turn and then returns to
-        # 3.5 sends history the primary refuses — a hard 400 several steps into
+        # 3.5 sends history the primary refuses - a hard 400 several steps into
         # a run that was going fine. Found exactly that way.
         if self._pinned:
             models = [self._pinned]
@@ -188,7 +188,7 @@ class GeminiClient:
                                 float(hinted) if (hinted or "").isdigit() else 20.0,
                             )
                     else:
-                        # 400s are our fault — a malformed request will not fix
+                        # 400s are our fault - a malformed request will not fix
                         # itself, so retrying only wastes free-tier quota.
                         raise LLMError(
                             f"{model} returned {resp.status_code}: {resp.text[:400]}"

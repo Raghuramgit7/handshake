@@ -67,7 +67,7 @@ def discover(
     typer.echo("")
     typer.secho(f"compiled: {path}", bold=True)
     for note in result.notes:
-        typer.echo(f"  - {note}")
+        typer.echo(f" - {note}")
     raise typer.Exit(0)
 
 
@@ -122,7 +122,7 @@ def recompile(
     out = save_artifact(result.artifact)
     typer.secho(f"compiled: {out}", bold=True)
     for note in result.notes:
-        typer.echo(f"  - {note}")
+        typer.echo(f" - {note}")
 
 
 @app.command()
@@ -134,7 +134,7 @@ def approve(
     """Mark a reviewed capability as approved.
 
     Unattended replay is gated on this. A draft recorded minutes ago by a model
-    nobody has read should not run on its own against a banking system — §3.2's
+    nobody has read should not run on its own against a banking system - section 3.2's
     "reviewable" requirement only means something if something depends on the
     review having happened.
     """
@@ -171,8 +171,8 @@ def replay(
     """Replay a capability deterministically. No model is called."""
     inputs = dict(p.split("=", 1) for p in param)
     if supervised:
-        # The "require confirmation" arm of §3.4. An irreversible step runs only
-        # with a named human accountable for it — an anonymous flag would be
+        # The "require confirmation" arm of section 3.4. An irreversible step runs only
+        # with a named human accountable for it - an anonymous flag would be
         # indistinguishable from having no gate.
         typer.secho(
             f"irreversible steps authorised for this run by {supervised!r}",
@@ -202,10 +202,10 @@ def replay(
         # Rejected at the boundary, before anything was touched. This is a
         # correct outcome, not a crash: failing here means the screen is in a
         # known state, whereas failing at step four does not.
-        typer.secho(f"REJECTED — {exc}", fg=typer.colors.YELLOW, bold=True)
+        typer.secho(f"REJECTED - {exc}", fg=typer.colors.YELLOW, bold=True)
         raise typer.Exit(3) from None
     except PermissionError as exc:
-        typer.secho(f"BLOCKED — {exc}", fg=typer.colors.MAGENTA, bold=True)
+        typer.secho(f"BLOCKED - {exc}", fg=typer.colors.MAGENTA, bold=True)
         raise typer.Exit(4) from None
 
     typer.echo("")
@@ -341,7 +341,7 @@ async def _handoff_demo(*, capability: str, url: str, port: int) -> None:
     )
 
     typer.echo("")
-    typer.secho("ESCALATED — a human is needed.", fg=typer.colors.MAGENTA, bold=True)
+    typer.secho("ESCALATED - a human is needed.", fg=typer.colors.MAGENTA, bold=True)
     typer.echo(f"  reason      : {result.escalation_reason}")
     typer.echo(f"  session     : {session.id} (owner={session.owner.value}, still live)")
     typer.echo(f"  intervention: {intervention.id}")

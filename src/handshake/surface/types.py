@@ -1,8 +1,8 @@
 """The vocabulary every surface speaks.
 
-This module is the seam described in brief §3.7: *"what's the seam between how we
-perceive/act on a surface and the recorded flow?"* Everything above it — the
-agent loop, the compiler, the replay engine — is written against these types and
+This module is the seam described in brief section 3.7: *"what's the seam between how we
+perceive/act on a surface and the recorded flow?"* Everything above it - the
+agent loop, the compiler, the replay engine - is written against these types and
 knows nothing about browsers, DOM, or Playwright.
 
 The central choice (docs/DECISIONS.md D-004) is that a surface is perceived as a
@@ -11,7 +11,7 @@ graph of **accessibility nodes**, not as a DOM and not as pixels:
   - A DOM does not exist on a native desktop app, and on a legacy web app it is
     table soup with no stable hooks.
   - Pixel coordinates are not durable. A recorded ``click(412, 257)`` breaks on a
-    different window size, zoom level, font stack, or tenant theme — and the
+    different window size, zoom level, font stack, or tenant theme - and the
     brief guarantees tenants differ in exactly those ways. Since the entire
     premise is record-once / replay-many, a targeting primitive that cannot
     survive being written down is disqualified.
@@ -94,7 +94,7 @@ class AXNode:
 
     ``node_id`` is a handle valid **only within the observation that produced
     it**. It is a cursor into a live screen, not an identity that survives across
-    renders — which is why it never appears in a capability artifact. Artifacts
+    renders - which is why it never appears in a capability artifact. Artifacts
     store *descriptions* of how to find a node again (see
     ``handshake.artifact``), never a node id.
     """
@@ -142,7 +142,7 @@ class Observation:
     #: URL of every document on screen, outermost first. With an iframe shell the
     #: top-level URL is the *shell* ("/shell") while the screen the operator is
     #: actually looking at lives in a child document ("/member/12345"). Any route
-    #: check that reads only `url` therefore asks the wrong question — which is
+    #: check that reads only `url` therefore asks the wrong question - which is
     #: how a declared, route-scoped safety rule silently failed to match.
     frame_urls: list[str] = field(default_factory=list)
     #: frame label -> that document's URL. Lets a control be classified against
@@ -150,7 +150,7 @@ class Observation:
     #: to be showing, which races while a child frame is still navigating.
     frame_map: dict[str, str] = field(default_factory=dict)
     # PNG bytes. Carried for model context, tie-breaking between ambiguous
-    # nodes, and failure evidence — never for targeting.
+    # nodes, and failure evidence - never for targeting.
     screenshot: bytes | None = None
     captured_at: float = 0.0
 

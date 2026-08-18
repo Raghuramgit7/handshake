@@ -4,9 +4,9 @@ A ``Trace`` is the *messy* record: every step the model took, including the ones
 that failed, the ones policy refused, and the dead ends it backed out of. It is
 deliberately not the artifact.
 
-Brief §3.2 requires the artifact be "decoupled from the raw model transcript",
-which is what forces the separation. Keeping the mess is still worth doing —
-it is the evidence for §3.5, it is what a human reviews when a recording looks
+Brief section 3.2 requires the artifact be "decoupled from the raw model transcript",
+which is what forces the separation. Keeping the mess is still worth doing - 
+it is the evidence for section 3.5, it is what a human reviews when a recording looks
 wrong, and the compiler needs to see the failures in order to know which path
 actually worked.
 """
@@ -177,7 +177,7 @@ class Trace:
     def successful_steps(self) -> list[TraceStep]:
         """The steps that actually did something.
 
-        Not the compiled path — the compiler still has to drop backtracks. This
+        Not the compiled path - the compiler still has to drop backtracks. This
         is just the trivial filter that everything downstream starts from.
         """
         return [s for s in self.steps if s.outcome is StepOutcome.OK]

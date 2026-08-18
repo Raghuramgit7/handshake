@@ -1,19 +1,19 @@
-"""The agent-facing capability catalog (brief §8, stretch goal).
+"""The agent-facing capability catalog (brief section 8, stretch goal).
 
 The brief's through-line is that an artifact is *"a capability an AI agent can
 call"*. This is where that stops being a claim: saved artifacts are exposed as a
 catalog of callable tools, discoverable by name, invocable with typed arguments.
 
 It is small because the artifact schema already did the work. The contract half
-of an artifact **is** a function-calling tool definition — `Contract.tool_schema()`
-renders it with no transformation — which is the payoff of splitting contract
+of an artifact **is** a function-calling tool definition - `Contract.tool_schema()`
+renders it with no transformation - which is the payoff of splitting contract
 from body in the first place. If that split had not been made, this endpoint
 would need to invent a projection and keep it in sync.
 
 Three rules the catalog enforces, none of which are cosmetic:
 
-**Only approved capabilities are callable.** A draft is *listed* — an agent
-should be able to see that a capability exists and is pending review — but
+**Only approved capabilities are callable.** A draft is *listed* - an agent
+should be able to see that a capability exists and is pending review - but
 invoking one returns `409`. A model choosing tools from a catalog has no way to
 judge whether a recording was ever read by a human; the catalog does.
 
@@ -23,7 +23,7 @@ agent asks for "member 12345", not for an operator's password.
 
 **Irreversible capabilities are not callable unattended.** They appear in the
 catalog with their `side_effects` visible, and invoking one without a named
-supervisor returns `423 Locked` rather than escalating silently — an HTTP caller
+supervisor returns `423 Locked` rather than escalating silently - an HTTP caller
 has no session to hand to a human, so the honest answer is to refuse and say
 what would unblock it.
 """
@@ -47,12 +47,12 @@ def discover_capabilities(root: Path | str | None = None) -> dict[str, Capabilit
 
     Re-read per request rather than cached: a capability approved a moment ago
     should be callable now, and the cost is a few file reads. Caching here would
-    mean an approval needs a restart to take effect — exactly the kind of
+    mean an approval needs a restart to take effect - exactly the kind of
     stale-safety-state problem worth avoiding.
 
     The root is resolved *at call time*, not bound as a default argument. A
     default of ``root=CAPABILITY_ROOT`` freezes the value at import, so
-    reconfiguring where capabilities live would silently have no effect — the
+    reconfiguring where capabilities live would silently have no effect - the
     catalog would keep serving from wherever it was first imported.
     """
     root = root if root is not None else CAPABILITY_ROOT
@@ -118,7 +118,7 @@ async def invoke(capability_id: str, request: InvokeRequest = Body(...)) -> dict
 
     The response is the replay result contract unchanged, so a calling agent
     distinguishes SUCCESS from a BUSINESS_OUTCOME from a FAILURE without parsing
-    prose — which is the whole reason that contract has four members rather than
+    prose - which is the whole reason that contract has four members rather than
     a boolean.
     """
     import asyncio

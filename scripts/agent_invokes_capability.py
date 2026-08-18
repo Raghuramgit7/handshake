@@ -1,8 +1,8 @@
-"""An LLM agent discovers a capability and calls it (brief §8: "show one being invoked").
+"""An LLM agent discovers a capability and calls it (brief section 8: "show one being invoked").
 
 This is the whole system read backwards. The agent knows nothing about browsers,
 locators, or the bank's screens. It reads a catalog of tool definitions, picks
-one, and calls it with typed arguments — and something deterministic drives a
+one, and calls it with typed arguments - and something deterministic drives a
 legacy UI on its behalf and hands back a typed result.
 
 Nothing here is bespoke: the tool definitions are the artifacts' own `contract`
@@ -10,7 +10,7 @@ blocks, rendered with no transformation. That is the payoff of splitting contrac
 from body in the schema.
 
 Falls back to a scripted caller when no model is available, because the point
-being demonstrated is the *catalog contract*, not the model — and the free tier's
+being demonstrated is the *catalog contract*, not the model - and the free tier's
 quota should not decide whether this can be shown.
 
     python scripts/agent_invokes_capability.py
@@ -76,7 +76,7 @@ def choose_without_model(entries: list[dict]) -> tuple[str, dict]:
         e for e in entries
         if e["callable"] and any("balance" in o["name"] for o in e["returns"])
     )
-    print("\n  [no model available — using a scripted caller; the contract is the point]")
+    print("\n  [no model available - using a scripted caller; the contract is the point]")
     return entry["tool"]["name"], {"member_number": "12345"}
 
 
@@ -110,7 +110,7 @@ def main() -> int:
         case "business_outcome":
             outcome = result["outcome"]
             print(f"      {outcome['code']}: {outcome['detail']}")
-            print("\n  Not an error — a declared outcome the agent can act on.")
+            print("\n  Not an error - a declared outcome the agent can act on.")
         case "failure":
             print(f"      at {result['failure']['step']}: "
                   f"expected {result['failure']['expected']!r}")

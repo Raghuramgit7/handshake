@@ -1,17 +1,17 @@
-"""The capability artifact — the centre of this system.
+"""The capability artifact - the centre of this system.
 
-Brief §3.2: *"Think of it as a capability an AI agent can call — so it needs a
-clear contract, not just a step list… Design the schema deliberately; it's a
+Brief section 3.2: *"Think of it as a capability an AI agent can call - so it needs a
+clear contract, not just a step list... Design the schema deliberately; it's a
 focal point of the evaluation."*
 
 The document has two halves, and the split is the main structural decision:
 
-  **contract** — what a *caller* needs: name, typed inputs and outputs,
+  **contract** - what a *caller* needs: name, typed inputs and outputs,
   preconditions, the side-effect class, and the business outcomes it can legally
   return. This is also what a human reviewer reads to approve it. It is small
   enough to read in one sitting and contains no locators.
 
-  **body** — how it is actually done: ordered steps, ranked locator strategies,
+  **body** - how it is actually done: ordered steps, ranked locator strategies,
   per-step expectations, the checkpoint, extraction rules.
 
 Why split them at all? Because "agent-invocable" and "human-reviewable" pull in
@@ -21,28 +21,28 @@ produces a document that serves neither. Split, the contract can be published
 directly as a tool definition (its JSON Schema is generated from these models),
 while the body stays available for review and diffing.
 
-Four commitments encoded here, each defended in REPORT.md §2:
+Four commitments encoded here, each defended in REPORT.md section 2:
 
 1. **Every step carries its own expectation.** So "what step, what was expected,
-   what was observed" (§3.3) falls out mechanically rather than being
+   what was observed" (section 3.3) falls out mechanically rather than being
    reconstructed after a failure.
 
 2. **A target is a ranked list of strategies, never one selector.** The mock app
    regenerates every control id on every render and leaves inputs with no
    accessible name, which is representative rather than adversarial. Recording
    several independent descriptions and resolving in confidence order is the
-   only thing that survives that — and when strategies disagree at replay time,
+   only thing that survives that - and when strategies disagree at replay time,
    the disagreement is a free drift signal.
 
 3. **No observed value is ever stored.** Steps reference ``$param``; extraction
    stores a locator and a type. A literal balance or member id in an artifact is
    a bug, not a convenience. Parameterisation is therefore a privacy mechanism as
-   much as an ergonomic one — it is what stops the member who happened to be used
+   much as an ergonomic one - it is what stops the member who happened to be used
    during recording from living forever in the repository.
 
 4. **Artifacts key on an app archetype and version range, not a tenant.** A
    capability belongs to a vendor product; tenants attach as overrides. Keying on
-   a tenant would mean re-recording the same flow hundreds of times, which §3.7
+   a tenant would mean re-recording the same flow hundreds of times, which section 3.7
    explicitly calls out as the thing to avoid.
 """
 
@@ -87,7 +87,7 @@ class LocatorStrategy(Strict):
     role: str | None = None
     name: str | None = None
     #: For LABEL_PROXIMITY: the visible text sitting beside the control. This is
-    #: the strategy that rescues an input with no accessible name — the common
+    #: the strategy that rescues an input with no accessible name - the common
     #: case in table-layout forms, where the label is a neighbouring cell rather
     #: than a <label for=>.
     label: str | None = None
@@ -95,7 +95,7 @@ class LocatorStrategy(Strict):
     #: For ORDINAL_IN_ROLE: nth control of this role within the frame.
     index: int | None = None
     #: For STRUCTURAL_PATH: an accessibility-tree path, deliberately not an
-    #: XPath — a DOM path cannot be produced on a desktop surface.
+    #: XPath - a DOM path cannot be produced on a desktop surface.
     path: str | None = None
     frame: str | None = None
 
@@ -181,7 +181,7 @@ class InputParam(Strict):
     sensitive: bool = False
     #: True for credentials. The artifact stores the *name* of a secret to fetch,
     #: never the secret. A recorded password would be a credential leak committed
-    #: to a git repository — the single worst failure this system could have.
+    #: to a git repository - the single worst failure this system could have.
     secret_ref: str | None = None
 
 
@@ -199,7 +199,7 @@ class SideEffects(StrEnum):
 
 
 class LifecycleState(StrEnum):
-    """§3.2 requires artifacts be *reviewable*, which implies a review outcome.
+    """section 3.2 requires artifacts be *reviewable*, which implies a review outcome.
 
     Unattended replay is gated on ``APPROVED``. A draft recorded five minutes ago
     by a model that has never been checked by a human should not be able to move
@@ -221,16 +221,16 @@ class Lifecycle(Strict):
 class AppRef(Strict):
     archetype: str
     version_range: str = "*"
-    #: Tenant is recorded for provenance only — which institution this was
+    #: Tenant is recorded for provenance only - which institution this was
     #: observed on. It is not part of the identity, so the artifact stays
-    #: reusable across tenants running the same vendor product (§3.7).
+    #: reusable across tenants running the same vendor product (section 3.7).
     recorded_on_tenant: str | None = None
 
 
 class BusinessOutcome(Strict):
     """An expected, non-exceptional result the caller must be told about.
 
-    "No such member" is an answer, not a crash (§3.3). Declaring these in the
+    "No such member" is an answer, not a crash (section 3.3). Declaring these in the
     contract means a calling agent can branch on them without string-matching an
     error message.
     """
@@ -240,7 +240,7 @@ class BusinessOutcome(Strict):
 
 
 class Contract(Strict):
-    """The public face — what a calling agent sees and a reviewer approves."""
+    """The public face - what a calling agent sees and a reviewer approves."""
 
     id: str
     name: str

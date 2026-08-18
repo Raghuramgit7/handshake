@@ -1,7 +1,7 @@
 """End-to-end replay against the live app, including injected runtime faults.
 
-Brief §1 names the hard problem: *"a capability that only works on the happy
-path is not useful in production"*. These tests are the answer to that — they
+Brief section 1 names the hard problem: *"a capability that only works on the happy
+path is not useful in production"*. These tests are the answer to that - they
 drive a real browser against a real server and interrupt it deliberately.
 
 Slower than the unit tests, and worth it: every property here was broken at some
@@ -148,7 +148,7 @@ async def test_an_application_fault_is_a_hard_failure_not_a_retry(
 
     assert result.kind is ResultKind.FAILURE
     assert "APP_ERROR" in result.observed
-    assert result.failed_step  # names the step, per §3.3
+    assert result.failed_step  # names the step, per section 3.3
 
 
 # ------------------------------------------------------------------ safety
@@ -270,7 +270,7 @@ async def test_every_safe_step_still_runs_before_the_gate(
     write_artifact, live_app, journal, tmp_path
 ):
     """The gate stops at the irreversible control, not before it. An automation
-    that gives up early is not safe, it is useless — the operator should arrive
+    that gives up early is not safe, it is useless - the operator should arrive
     at a filled-in confirmation screen with one decision left to make."""
     result = await run_write(write_artifact, live_app, tmp_path, supervised=False)
 

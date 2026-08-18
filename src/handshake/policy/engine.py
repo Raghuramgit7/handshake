@@ -1,6 +1,6 @@
 """The policy chokepoint.
 
-Every action — LLM-driven during discovery, artifact-driven during replay —
+Every action - LLM-driven during discovery, artifact-driven during replay - 
 passes through ``PolicyEngine.check`` before it reaches a surface. One
 enforcement point, evaluated identically in both modes.
 
@@ -9,20 +9,20 @@ advisory: the model can be talked out of them, and they do not exist at all
 during replay, when there is no model. Guardrails at the executor are neither
 optional nor mode-specific.
 
-Brief §3.4 asks for two things and leaves the treatment of the second to us:
+Brief section 3.4 asks for two things and leaves the treatment of the second to us:
 
   - an explicit, configurable allowlist over **routes and action types**
   - a distinction between safe/reversible and risky/irreversible actions, handled
-    "conservatively — block, require confirmation, or flag — your call, justify it"
+    "conservatively - block, require confirmation, or flag - your call, justify it"
 
-Side-effect class is **declared**, not inferred from a control's visible text —
+Side-effect class is **declared**, not inferred from a control's visible text - 
 see ``handshake.policy.archetype`` for why that distinction is load-bearing.
 
-Our answer, justified in REPORT.md §6: **risky actions are blocked during
+Our answer, justified in REPORT.md section 6: **risky actions are blocked during
 autonomous replay and escalated to a human**, rather than flagged-and-continued.
 A flag that nobody reads before the money moves is not a control. Escalation is
 the conservative reading of "conservative", and the escalation machinery exists
-anyway for §3.6, so this costs one code path rather than a new subsystem.
+anyway for section 3.6, so this costs one code path rather than a new subsystem.
 """
 
 from __future__ import annotations
@@ -85,7 +85,7 @@ class PolicyEngine:
         self.policy = policy
         #: Declared side-effect classes for this archetype
         #: (``handshake.policy.archetype``). When absent, only structurally safe
-        #: actions are treated as safe and everything else is ELEVATED — the
+        #: actions are treated as safe and everything else is ELEVATED - the
         #: engine never guesses from button text.
         self.safety = safety
 
@@ -103,7 +103,7 @@ class PolicyEngine:
 
         Never from the control's visible text. Whether an action is irreversible
         is a fact about the application, not about the wording someone chose for
-        a button — and "Continue" is a perfectly ordinary label for a control
+        a button - and "Continue" is a perfectly ordinary label for a control
         that moves money. See ``handshake.policy.archetype``.
         """
         if action.type in (ActionType.READ, ActionType.WAIT_FOR, ActionType.FINISH):

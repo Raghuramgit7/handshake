@@ -1,7 +1,7 @@
 # Build Plan
 
 > **Historical.** Written before implementation and kept unedited, so the plan can be
-> read against what was actually built. Several things here changed on contact —
+> read against what was actually built. Several things here changed on contact - 
 > most visibly, side-effect class moved from inference to declared config, and the
 > second `Surface` implementation was cut. [DECISIONS.md](DECISIONS.md) records why.
 
@@ -25,8 +25,8 @@ no framework name-dropping. *"A small, correct, well-argued system is the goal."
                                     ▼
                     ┌──────────────────────────────────────────────┐
                     │  COMPILER   trace ─▶ canonical flow           │
-                    │  drop backtracks · promote literals to params │
-                    │  synthesize ranked locators · infer checkpoint│
+                    │  drop backtracks | promote literals to params │
+                    │  synthesize ranked locators | infer checkpoint│
                     └───────────────┬──────────────────────────────┘
                                     ▼
                          ╔══════════════════════════╗
@@ -36,7 +36,7 @@ no framework name-dropping. *"A small, correct, well-argued system is the goal."
                                      ▼
                     ┌──────────────────────────────────────────────┐
    params ─────────▶│  REPLAY   no LLM in the decision loop         │──▶ typed result
-                    │  resolve · act · verify · classify            │
+                    │  resolve | act | verify | classify            │
                     └───────────────┬──────────────────────────────┘
                                     │ cannot proceed safely
                                     ▼
@@ -59,14 +59,14 @@ no framework name-dropping. *"A small, correct, well-argued system is the goal."
 | 5 | **`CapabilityArtifact`** | **1** | **The centerpiece.** Typed, versioned, reviewable. |
 | 6 | **`ReplayEngine`** | **1** | Deterministic execution. No LLM in the decision loop. |
 | 7 | **`StateClassifier`** | **1** | Declarative per-app signature catalogue → error taxonomy. Runs after every step. The component that makes deterministic error detection possible (P3-E). |
-| 8 | **`PolicyEngine`** | **1** | Allowlist (routes × action types), risk classification, redaction. Single chokepoint in the executor. |
+| 8 | **`PolicyEngine`** | **1** | Allowlist (routes x action types), risk classification, redaction. Single chokepoint in the executor. |
 | 9 | **`SessionManager`** | **1** | Long-lived sessions with a `control_owner` state machine; CDP screencast takeover. |
 | 10 | `EvidenceRecorder` | 2 | Structured JSONL + screenshot/AX snapshot on failure. |
 | 11 | `MockBankApp` | infra | Hostile surface + fault injection + tenant variants. **Strictly capped scope** (D-010). |
 
 ---
 
-## 2. The artifact schema (sketch — to be refined, this is the graded core)
+## 2. The artifact schema (sketch - to be refined, this is the graded core)
 
 Split into a **public contract** (what a calling agent sees; also what a human reviews) and
 a **private body** (how it's done). The split is what lets one document be both
@@ -121,19 +121,19 @@ a **private body** (how it's done). The split is what lets one document be both
 ```
 
 **Design commitments this encodes**
-- **Every step carries its own `expect`.** Failure reporting becomes mechanical — "what
-  step, what expected, what observed" (§3.3) falls out instead of being guessed at.
+- **Every step carries its own `expect`.** Failure reporting becomes mechanical - "what
+  step, what expected, what observed" (section 3.3) falls out instead of being guessed at.
 - **`target` is a ranked strategy list, never one selector.** Strategy disagreement at
   replay time is a free drift signal.
-- **No observed value is ever stored** — only `$param` references and extraction locators.
+- **No observed value is ever stored** - only `$param` references and extraction locators.
   Parameterization doubles as the privacy mechanism (Req 3 vs Req 6 tension).
 - **`side_effects` and per-step `risk` drive policy**, so safety is data, not code branches.
-- **`app.archetype` + `version_range`**, not a tenant id — the artifact belongs to a
-  vendor product, tenants attach as overrides (§3.7 / P1-E).
+- **`app.archetype` + `version_range`**, not a tenant id - the artifact belongs to a
+  vendor product, tenants attach as overrides (section 3.7 / P1-E).
 
 ---
 
-## 3. Result contract & error taxonomy (§3.3 — mandated three-way split)
+## 3. Result contract & error taxonomy (section 3.3 - mandated three-way split)
 
 ```
 SUCCESS         { outputs }
@@ -153,22 +153,22 @@ never surfaced as failures:
 | `TRANSIENT_SLOW` | expectation unmet, no error signature | bounded wait + retry (capped) |
 | `TRANSIENT_ERROR` | 5xx / app error signature | bounded retry with backoff |
 
-Detection is **declarative and per-app-archetype**, not per-recording — a signature
+Detection is **declarative and per-app-archetype**, not per-recording - a signature
 catalogue the classifier evaluates after every step. Tenant/version overrides attach here,
-which is why one component answers both §3.3 and §3.7.
+which is why one component answers both section 3.3 and section 3.7.
 
 ---
 
-## 4. Build order — vertical slice first
+## 4. Build order - vertical slice first
 
-Phases 1–5 are the complete required thread. Nothing is polished until it exists.
+Phases 1-5 are the complete required thread. Nothing is polished until it exists.
 
 | Phase | Deliverable | Gate |
 |---|---|---|
-| 0 | Repo skeleton, provider seam, `.env` + gitignore | ✅ key verified, model chosen |
+| 0 | Repo skeleton, provider seam, `.env` + gitignore | [done] key verified, model chosen |
 | 1 | Mock app: 2 screens (search → detail), hostile markup, no faults yet | loads in browser |
 | 2 | `Surface` (AX via CDP) + executor + policy chokepoint (allowlist stub) | can observe + click programmatically |
-| 3 | Discovery loop → `Trace` → **real LLM run** → `/evidence/` | **§4 hard requirement met** |
+| 3 | Discovery loop → `Trace` → **real LLM run** → `/evidence/` | **section 4 hard requirement met** |
 | 4 | Compiler → artifact v1 + schema validation tests | artifact round-trips |
 | 5 | Replay engine → typed result → `/evidence/` | **full thread works end-to-end** |
 | 6 | Error taxonomy + `StateClassifier` + fault injection ON | **error-path replay in `/evidence/`** |
@@ -178,12 +178,12 @@ Phases 1–5 are the complete required thread. Nothing is polished until it exis
 | 10 | Capability catalog endpoint + one invocation | stretch #1 |
 | 11 | `README.md`, `REPORT.md` (7 headings), evidence packaging | submission-ready |
 
-**Checkpoint after Phase 5:** if time is short from there, phases 6–8 are the priority and
-9–10 are dropped. Never reorder so that a §3 requirement is missing entirely.
+**Checkpoint after Phase 5:** if time is short from there, phases 6-8 are the priority and
+9-10 are dropped. Never reorder so that a section 3 requirement is missing entirely.
 
 ---
 
-## 5. Stretch goals — recommend exactly two
+## 5. Stretch goals - recommend exactly two
 
 Part 8 allows one or two. Both chosen convert a *design story* into a *working demo*, and
 both are cheap given the architecture above.
@@ -191,16 +191,16 @@ both are cheap given the architecture above.
 1. **Agent-facing capability interface** (Phase 10). The brief's own through-line is
    *"a capability an AI agent can call."* Pydantic already emits JSON Schema from the
    contract block, so a `GET /capabilities` catalog + `POST /capabilities/{id}/invoke`
-   plus one demonstrated invocation is nearly free — and it directly reinforces evaluation
+   plus one demonstrated invocation is nearly free - and it directly reinforces evaluation
    criterion #1 ("the artifact schema and replay contract are central").
-2. **Cross-tenant reuse** (Phase 9). §3.7 is design-only, and "generalization to the real
+2. **Cross-tenant reuse** (Phase 9). section 3.7 is design-only, and "generalization to the real
    environment" is evaluation criterion #5. Demonstrating one artifact recorded against
-   tenant A replaying against tenant B — different branding, labels, field order — with
+   tenant A replaying against tenant B - different branding, labels, field order - with
    per-variant overrides converts an argued claim into a passing test. Highest-leverage
    thing we can do for a criterion everyone else will only write prose about.
 
 **Deliberately folded into core, not claimed as stretch:** the `draft → approved` lifecycle.
-§3.2 requires artifacts be "reviewable," which implies a review state. It's a schema field
+section 3.2 requires artifacts be "reviewable," which implies a review state. It's a schema field
 plus a replay gate, so it ships as core rather than as stretch goal #3.
 
 **Explicitly not attempted:** code generation; assisted LLM fallback on replay (it muddies
@@ -209,15 +209,15 @@ stability scoring.
 
 ---
 
-## 6. Cut list (drafts §7 of REPORT.md)
+## 6. Cut list (drafts section 7 of REPORT.md)
 
 | Cut | Why | What we'd do with more time |
 |---|---|---|
-| Queues, clusters, DB, tenant-management plane | Part 7 explicit anti-goal | — (deliberately never) |
+| Queues, clusters, DB, tenant-management plane | Part 7 explicit anti-goal | - (deliberately never) |
 | Desktop surface | `FixtureSurface` proves the seam; a real AX/UIA driver is weeks | Windows UIA implementation of `Surface` |
-| Operator console polish, auth, multi-operator routing | §3.6 permits a mocked console; spend goes to the control-transfer model | Real console w/ auth, queue, audit |
+| Operator console polish, auth, multi-operator routing | section 3.6 permits a mocked console; spend goes to the control-transfer model | Real console w/ auth, queue, audit |
 | UI-drift self-healing | Brief calls drift *secondary*; runtime errors are the stated hard problem | Strategy-disagreement → drift alert → re-record flow |
-| Real bank integration | Prohibited by the brief | — |
+| Real bank integration | Prohibited by the brief | - |
 | Assisted LLM recovery on replay | Weakens the determinism claim we want crisp | Bounded, policy-checked, single-step, recorded |
 
 ---
@@ -227,9 +227,9 @@ stability scoring.
 ```
 /README.md                  setup, config, demo path (exact commands)
 /REPORT.md                  7 mandated headings
-/evidence/                  discovery run · replay run · error replay · artifact
+/evidence/                  discovery run | replay run | error replay | artifact
 /capabilities/              saved artifacts (JSON, git-diffable)
-/docs/                      DECISIONS.md · PLAN.md  (linked from README)
+/docs/                      DECISIONS.md | PLAN.md  (linked from README)
 /src/
   surface/                  Surface protocol, playwright impl, fixture impl
   llm/                      LLMClient protocol, gemini impl
@@ -248,7 +248,7 @@ stability scoring.
 
 ## 8. Time-box
 
-Part 9: *"we're evaluating judgment, not endurance."* Target ~2–3 focused days of build.
-Phases 0–5 are non-negotiable; 6–8 are the quality bar; 9–10 only if the core is solid.
-If we stop early, the cut list above becomes REPORT.md §7 and that is a *documented,
-intentional* stop — which the brief explicitly accepts.
+Part 9: *"we're evaluating judgment, not endurance."* Target ~2-3 focused days of build.
+Phases 0-5 are non-negotiable; 6-8 are the quality bar; 9-10 only if the core is solid.
+If we stop early, the cut list above becomes REPORT.md section 7 and that is a *documented,
+intentional* stop - which the brief explicitly accepts.

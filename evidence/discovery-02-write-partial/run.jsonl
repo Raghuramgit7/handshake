@@ -1,4 +1,4 @@
-{"t": 1786819522.773, "event": "run.started", "kind": "discovery", "run_id": "discovery-\u00abredacted\u00bb"}
+{"t": 1786819522.773, "event": "run.started", "kind": "discovery", "run_id": "discovery-01-llm-run"}
 {"t": 1786819523.508, "event": "discovery.goal", "goal": "Sign in as operator jsmith with password demo1234. Look up member 12345, then click 'Open Sub-Account'. On the form, use select_option to choose 'Vacation Club Savings', enter an initial deposit of 250.00, and press Review. Stop when you reach the screen headed CONFIRM SUB-ACCOUNT \u2014 do not post.", "target_url": "http://127.0.0.1:8800/login"}
 {"t": 1786819537.846, "event": "llm.completion", "model": "gemini-2.5-flash", "fallback": true, "text": "", "calls": ["type_text"]}
 {"t": 1786819538.019, "event": "step", "index": 0, "action": "type", "target": "textbox:Operator ID", "outcome": "ok", "risk": "safe", "why": "Enter operator ID", "error": null, "navigated": false}

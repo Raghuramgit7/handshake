@@ -1,4 +1,4 @@
-"""MockBank — a stand-in for a legacy core-banking back-office screen set.
+"""MockBank - a stand-in for a legacy core-banking back-office screen set.
 
 This is *infrastructure*, not a graded deliverable (see docs/DECISIONS.md D-010).
 It exists to give the automation something realistically hostile to drive:
@@ -173,7 +173,7 @@ def login_submit(
     operator: str = Form(default=""),
     password: str = Form(default=""),
 ):
-    # Any non-empty credentials work. This is a mock; see brief §9 — never use
+    # Any non-empty credentials work. This is a mock; see brief section 9 - never use
     # real credentials anywhere in this project.
     if not operator or not password:
         return RedirectResponse("/login?expired=0", status_code=303)
@@ -239,7 +239,7 @@ def search_submit(
 
     raw = (member_number or "").strip()
 
-    # Validation error — a legitimate business outcome, not a crash.
+    # Validation error - a legitimate business outcome, not a crash.
     if not raw.isdigit() or len(raw) != 5:
         return page(
             request,
@@ -250,7 +250,7 @@ def search_submit(
 
     member = find_member(raw)
     if member is None:
-        # "Record not found" — also a business outcome the caller must be told about.
+        # "Record not found" - also a business outcome the caller must be told about.
         return page(request, "search.html", error=f"No member found for {raw}.", member_id=raw)
 
     return RedirectResponse(f"/member/{member.member_id}", status_code=303)

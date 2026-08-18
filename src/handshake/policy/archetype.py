@@ -8,7 +8,7 @@ transfer classifies as *safe*, and the system happily presses it.
 
 Text inference is wrong for a structural reason. Whether an action is
 irreversible is a fact about the *application*, not about the wording of a
-button — and the wording is chosen by whoever built the screen, often decades
+button - and the wording is chosen by whoever built the screen, often decades
 ago, sometimes localised, frequently reused across screens that do very
 different things. Inferring safety from an attacker-or-accident-controlled
 string is the same mistake as trusting a filename.
@@ -17,7 +17,7 @@ So side-effect class is **declared** here, per archetype, keyed on the route
 that performs the action plus the control that triggers it. Two consequences:
 
   - It is **authored and reviewed** like any other operational config, alongside
-    the signature catalogue (``handshake.replay.signatures``) — the two describe
+    the signature catalogue (``handshake.replay.signatures``) - the two describe
     the same product and change together.
   - It is applied at **compile time**, so a human sees the resulting `risk` on
     every step while approving the artifact. Replay then enforces the *reviewed*
@@ -58,10 +58,10 @@ class ArchetypeSafety:
     archetype: str
     rules: tuple[ControlRule, ...] = ()
     #: Applied when a state-committing action matches no rule. Deliberately not
-    #: SAFE — see the module docstring.
+    #: SAFE - see the module docstring.
     default_for_unknown: Risk = Risk.ELEVATED
     #: Per-tenant additions. A tenant that renames "Post Sub-Account" declares
-    #: the new name here rather than re-recording every capability (§3.7).
+    #: the new name here rather than re-recording every capability (section 3.7).
     tenant_rules: dict[str, tuple[ControlRule, ...]] = field(default_factory=dict)
     tenant: str | None = None
 
@@ -79,7 +79,7 @@ class ArchetypeSafety:
         """Return the declared risk for an action, and the reason.
 
         Reads and waits are structurally safe: no declaration can make an
-        ``observe`` dangerous. Typing into a field commits nothing by itself —
+        ``observe`` dangerous. Typing into a field commits nothing by itself - 
         it is the submit that commits, which is why only the *control* carries
         the class.
         """
@@ -93,7 +93,7 @@ class ArchetypeSafety:
         # Match against every document on screen, not just the top-level one.
         # In an iframe shell the top URL is the shell and the actual screen is a
         # child document, so a route-scoped rule keyed on the top URL never
-        # fires — the rule looks correct and silently does nothing.
+        # fires - the rule looks correct and silently does nothing.
         paths = [urlparse(u).path or "/" for u in (routes or [url]) if u]
         name = control_name.strip().casefold()
 
@@ -118,7 +118,7 @@ def mockbank_safety(tenant: str | None = None) -> ArchetypeSafety:
 
     In production this is authored once per vendor product and reviewed, exactly
     like the signature catalogue. It is short because most controls do not
-    commit anything — the interesting ones are few and known.
+    commit anything - the interesting ones are few and known.
     """
     return ArchetypeSafety(
         archetype="mockbank-core",

@@ -1,4 +1,4 @@
-"""Intervention requests — routing a stuck run to a human (brief §3.6).
+"""Intervention requests - routing a stuck run to a human (brief section 3.6).
 
 The brief asks that an intervention carry *"enough context to act on it: which
 capability/goal, the current step, the current state or screenshot, and why it
@@ -8,7 +8,7 @@ automation was attempting before they can safely touch anything, and a
 half-understood manual intervention on a member account is worse than no
 intervention at all.
 
-What is deliberately **not** built (documented as mocked, per §3.6's scope note):
+What is deliberately **not** built (documented as mocked, per section 3.6's scope note):
 paging, on-call rotation, queue priority, operator authentication, SLAs. Those
 are an operations product. The *seam* is real: an intervention is a durable
 record with a status, and something else can route it.

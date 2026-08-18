@@ -8,17 +8,17 @@ Two properties matter more than the individual strategies:
 **Fallback.** Strategies are tried in confidence order and the first that
 resolves unambiguously wins. This is what lets a capability survive an app that
 regenerates control ids on every render and leaves half its inputs with no
-accessible name — no single description would work for both a named button and
+accessible name - no single description would work for both a named button and
 an anonymous textbox.
 
 **Agreement as a drift signal.** After resolving, the remaining strategies are
 evaluated too, and their verdicts recorded. When they agree, confidence is high
 and nothing is reported. When a high-confidence strategy fails but a lower one
-succeeds, or two strategies point at different nodes, the run still proceeds —
+succeeds, or two strategies point at different nodes, the run still proceeds - 
 but it says so. That is a free early warning that the screen has changed, and it
 costs one extra pass over an in-memory list.
 
-Brief §3.3 calls UI drift *secondary* to runtime errors, so this is deliberately
+Brief section 3.3 calls UI drift *secondary* to runtime errors, so this is deliberately
 a signal rather than a self-healing mechanism. Repairing a locator automatically
 would mean the artifact no longer describes what replay actually does, which
 trades a loud problem for a quiet one.
@@ -68,11 +68,11 @@ def _prefer_frame(nodes: list[AXNode], strategy: LocatorStrategy) -> list[AXNode
     A control recorded in one frame should be looked for there first, but a
     frame mismatch must not be fatal. Two concrete reasons, both encountered:
 
-    - The same screen appears in different frames depending on how it was
+   - The same screen appears in different frames depending on how it was
       reached. Sign-on is a top-level page normally, but renders *inside* the
       app shell when a session expires mid-flow. A strict frame filter means
       recovery cannot find the very controls it recorded.
-    - Tenants running the same vendor product name their frames differently,
+   - Tenants running the same vendor product name their frames differently,
       so strictness would break cross-tenant reuse for no safety benefit.
 
     So: matches in the recorded frame win; otherwise matches anywhere are
@@ -105,7 +105,7 @@ def _by_label_proximity(obs: Observation, s: LocatorStrategy) -> list[AXNode]:
 
     Bounded to a short window after the label. Without the bound, a label with no
     control beside it silently adopts some unrelated control much further down
-    the page — which resolves successfully and does the wrong thing.
+    the page - which resolves successfully and does the wrong thing.
     """
     label = _norm(s.label)
     if not label:
@@ -160,7 +160,7 @@ def resolve(target: Target, obs: Observation) -> Resolution:
     """Resolve a target against a live screen.
 
     Every strategy is evaluated, not just up to the first hit. Evaluating the
-    rest is what produces the drift signal, and it is free — the observation is
+    rest is what produces the drift signal, and it is free - the observation is
     already in memory.
     """
     resolution = Resolution(node=None)

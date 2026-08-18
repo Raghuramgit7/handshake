@@ -1,7 +1,7 @@
 """Web implementation of ``Surface``, built on Playwright + the Chrome DevTools
 Protocol.
 
-Playwright is used as *transport only* — it launches the browser, gives us a CDP
+Playwright is used as *transport only* - it launches the browser, gives us a CDP
 session, and injects real input. It deliberately does not supply our targeting
 vocabulary: there is no CSS selector anywhere in this file's public surface, and
 none can reach an artifact. See docs/DECISIONS.md D-004/D-005.
@@ -16,7 +16,7 @@ Acting is a two-step dance that is the whole point of the design:
 
 Step 1 happens at action time and its output is thrown away. Coordinates are
 therefore never durable state, so they can never leak into a capability
-artifact — which is what makes the artifacts survive the theme, zoom, font, and
+artifact - which is what makes the artifacts survive the theme, zoom, font, and
 window-size differences the brief promises across tenants.
 """
 
@@ -251,7 +251,7 @@ class PlaywrightWebSurface:
         ``document/table[1]/row[3]/cell[2]/textbox[1]``) is expressible on every
         surface we care about.
 
-        This is the lowest-confidence locator strategy — it is the one that still
+        This is the lowest-confidence locator strategy - it is the one that still
         works when a control has no accessible name at all, which on the mock
         app's search form is exactly the case.
         """
@@ -318,13 +318,13 @@ class PlaywrightWebSurface:
         """Map a caller-supplied node id onto one we actually handed out.
 
         Models routinely drop the frame prefix, passing "29" for "main:29". An
-        unambiguous suffix match is the node the model meant — these ids are
-        cursors we issued this turn, not a namespace — so accepting it turns a
+        unambiguous suffix match is the node the model meant - these ids are
+        cursors we issued this turn, not a namespace - so accepting it turns a
         failed step into a successful one. An ambiguous match still fails.
 
         This lives on the surface and is used by *every* caller, including the
         loop's own bookkeeping. Resolving in two places is how a step ends up
-        succeeding on the screen while being recorded with no target at all —
+        succeeding on the screen while being recorded with no target at all - 
         which is exactly what happened before this existed.
         """
         if not node_id:
@@ -379,7 +379,7 @@ class PlaywrightWebSurface:
         # This matters more than it looks. Legacy forms round-trip the previous
         # value back into the field, and this one carries maxlength="5". If the
         # selection silently fails, the appended characters are dropped by the
-        # length cap and the field keeps its OLD value — so the bug presents as
+        # length cap and the field keeps its OLD value - so the bug presents as
         # "the parameter was ignored", not as "the text doubled". A replay would
         # then confidently look up the wrong member. Found by the test suite;
         # a modifier-key select (Ctrl/Cmd+A) proved unreliable here.
@@ -391,7 +391,7 @@ class PlaywrightWebSurface:
         """Choose an option in a dropdown, targeting the *combobox*.
 
         Not the option. A closed ``<select>`` renders no box for its options, so
-        resolving one yields "Could not compute box model" — which reads as a
+        resolving one yields "Could not compute box model" - which reads as a
         broken locator when the real problem is that the target was never
         clickable. Found exactly that way during a discovery run.
 
@@ -449,7 +449,7 @@ class PlaywrightWebSurface:
         Waits for ``load`` rather than ``domcontentloaded`` deliberately: the app
         shell puts its content in child frames, and ``domcontentloaded`` fires on
         the parent before those frames exist. Observing in that window yields a
-        page with no controls on it — which reads as "the element vanished"
+        page with no controls on it - which reads as "the element vanished"
         rather than "you looked too early", and is a genuinely confusing failure
         to debug. This is a real defect found by the test suite, not a
         theoretical one.
@@ -470,7 +470,7 @@ class PlaywrightWebSurface:
 
         The single waiting primitive. Replay uses it for every step's
         post-condition, which is what keeps waits tied to an observable fact
-        rather than to a sleep — arbitrary sleeps are the usual reason
+        rather than to a sleep - arbitrary sleeps are the usual reason
         "deterministic" replay is quietly flaky.
         """
         deadline = time.monotonic() + timeout_s

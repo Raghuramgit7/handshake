@@ -1,8 +1,8 @@
 """Fault injection.
 
-Brief §1 names the hard problem: *"a replay must accommodate the errors and
+Brief section 1 names the hard problem: *"a replay must accommodate the errors and
 exceptional states that legitimately occur at runtime"*. That claim is only
-testable if those states can be produced on demand — otherwise "handles session
+testable if those states can be produced on demand - otherwise "handles session
 expiry" is a sentence in a README rather than a property of the system.
 
 So the mock app can be told to fail. Each fault fires **once** by default and
@@ -10,7 +10,7 @@ then clears itself, which matters: a fault that persists cannot distinguish
 "replay recovered" from "replay retried until the fault happened to stop".
 
 Controlled over an admin endpoint rather than configuration, so a test can arm a
-fault between two steps of a running flow — which is exactly when a real session
+fault between two steps of a running flow - which is exactly when a real session
 expires.
 """
 
@@ -29,7 +29,7 @@ class Faults:
     interstitial: bool = False
     #: Return HTTP 500 with an application error page.
     app_error: bool = False
-    #: Return a "temporarily unavailable" page — recoverable, unlike app_error.
+    #: Return a "temporarily unavailable" page - recoverable, unlike app_error.
     transient: bool = False
     #: Delay the next response, to exercise waiting rather than sleeping.
     slow_ms: int = 0

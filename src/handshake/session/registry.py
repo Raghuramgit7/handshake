@@ -1,7 +1,7 @@
-"""Sessions and the control-transfer model (brief §3.6).
+"""Sessions and the control-transfer model (brief section 3.6).
 
 This module exists because of one sentence in the brief: *"Let the human operate
-the same live session the automation was using — not a fresh one."* That single
+the same live session the automation was using - not a fresh one."* That single
 requirement decides the process topology of the whole system, and it is the
 reason a browser is never opened inside a request handler here. A surface that
 lives in a local variable dies when the function returns, and there is nothing
@@ -60,7 +60,7 @@ class ControlError(RuntimeError):
 
 
 #: Legal transitions. Anything not listed is a bug, and is refused loudly rather
-#: than tolerated — a control-transfer model that quietly allows an illegal move
+#: than tolerated - a control-transfer model that quietly allows an illegal move
 #: is not a control-transfer model.
 _ALLOWED: dict[ControlOwner, set[ControlOwner]] = {
     ControlOwner.AGENT: {ControlOwner.PENDING_HUMAN, ControlOwner.CLOSED},
@@ -76,7 +76,7 @@ class HumanAction:
     """One thing the operator did while holding control.
 
     Captured against the accessibility node under the pointer, not as raw
-    coordinates — so a human's work is recorded in the *same vocabulary* the
+    coordinates - so a human's work is recorded in the *same vocabulary* the
     agent uses. That is what makes a human-assisted run reviewable next to an
     automated one, and what would let one be promoted into an artifact later.
     """
@@ -128,7 +128,7 @@ class Session:
         self._transition(ControlOwner.RESUMING, f"{self.held_by} handed back")
 
     def complete_handback(self) -> None:
-        """Automation takes control again — only after it has re-observed.
+        """Automation takes control again - only after it has re-observed.
 
         The screen the agent left is almost certainly not the screen it is
         getting back.
@@ -181,7 +181,7 @@ class SessionRegistry:
 
     In-memory and single-process, which is the right size for this system: the
     brief explicitly warns against building scaling infrastructure. The seam is
-    what matters — everything addresses a session by id, so replacing this with
+    what matters - everything addresses a session by id, so replacing this with
     a shared store changes one class.
     """
 

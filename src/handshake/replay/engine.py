@@ -1,4 +1,4 @@
-"""Deterministic replay — the production execution path (brief §3.3).
+"""Deterministic replay - the production execution path (brief section 3.3).
 
 Given an artifact and inputs, re-run the flow **with no LLM in the decision
 loop**. Every choice was made at record time; this engine only resolves,
@@ -7,8 +7,8 @@ executes, and verifies.
 That constraint is what makes replay cheap, fast, and auditable, and it is worth
 being strict about: the moment a model is consulted to decide what to do next,
 the artifact stops describing what actually happens, and the run stops being
-reproducible. There is a legitimate place for a model *after* a failed run — to
-diagnose it, or to drive a re-record — but not inside the loop.
+reproducible. There is a legitimate place for a model *after* a failed run - to
+diagnose it, or to drive a re-record - but not inside the loop.
 
 The engine's structure follows the result contract rather than the other way
 round. Each step is: resolve → policy check → act → verify. A step that cannot
@@ -53,7 +53,7 @@ class MissingInput(ValueError):
 class ReplayOptions:
     #: Unattended replay requires an approved artifact. A draft recorded minutes
     #: ago by a model nobody has reviewed should not run on its own against a
-    #: banking system; §3.2's "reviewable" requirement is only meaningful if
+    #: banking system; section 3.2's "reviewable" requirement is only meaningful if
     #: something depends on the review having happened.
     require_approval: bool = True
     #: Bounded retries for transient conditions. Bounded, because an unbounded
@@ -101,7 +101,7 @@ class ReplayEngine:
 
         # Approval first. It is a gate on whether this capability may run at
         # all, so checking it after input binding reports a missing-secret error
-        # for a capability that was never allowed to run — the wrong problem,
+        # for a capability that was never allowed to run - the wrong problem,
         # and one that sends an operator hunting for a credential.
         self._check_approval(artifact)
         bindings = self._bind(artifact, inputs, secrets or {})
@@ -196,7 +196,7 @@ class ReplayEngine:
 
         if state.kind is StateClass.HARD_FAILURE:
             # The application faulted. Nothing replay can do but stop and say so
-            # clearly — retrying an app fault just produces the same fault more
+            # clearly - retrying an app fault just produces the same fault more
             # slowly, and pressing on would operate on an unknown screen.
             report.observed = state.detail
             report.error = state.code
@@ -226,7 +226,7 @@ class ReplayEngine:
             # Wait for the control, do not demand it be there already. A control
             # that has not appeared yet is a *symptom*; the screen says why. So
             # on timeout we ask the classifier rather than reporting "locator
-            # failed" — which would describe a session expiry, an app fault and
+            # failed" - which would describe a session expiry, an app fault and
             # a slow page identically, and send an operator looking at selectors
             # when the real answer is "the app logged you out".
             found = await self.surface.wait_until(
@@ -234,8 +234,8 @@ class ReplayEngine:
                 timeout_s=step.timeout_ms / 1000,
             )
             # On timeout, look again before judging. `obs` still holds the screen
-            # from *before* this step — often captured before the page we are
-            # waiting on had even loaded — so classifying it reports "no known
+            # from *before* this step - often captured before the page we are
+            # waiting on had even loaded - so classifying it reports "no known
             # state" for a screen that is plainly showing an error banner.
             obs = found if found is not None else await self.surface.observe()
 
@@ -377,7 +377,7 @@ class ReplayEngine:
                 report.duration_ms = int((time.monotonic() - started) * 1000)
                 return report, obs, self._business(result, state.code, state.detail)
 
-            # An expectation can fail *because* something recoverable happened —
+            # An expectation can fail *because* something recoverable happened - 
             # most often a session that expired between acting and verifying.
             # Treating that as a hard failure would report "expected MEMBER
             # DETAIL, observed session has timed out", which names the symptom
@@ -440,7 +440,7 @@ class ReplayEngine:
         if step.expect is None:
             # No post-condition was synthesised for this step. Observe once so
             # the next step reasons about the current screen, but assert nothing
-            # — a made-up check would only manufacture false confidence.
+            # - a made-up check would only manufacture false confidence.
             return await self.surface.observe(screenshot=False)
         return await self._await_expectation(step.expect, before)
 
@@ -477,7 +477,7 @@ class ReplayEngine:
         money movement and then completes the second half again on recovery.
         So recovery may only re-execute steps marked ``safe``. If the prefix
         contains anything that writes state, replay escalates to a human instead
-        of guessing — which is also why the escalation machinery is a dependency
+        of guessing - which is also why the escalation machinery is a dependency
         of the error taxonomy rather than a separate feature.
         """
         self.recorder.event("replay.recovering", step=step.id, condition=state.code)
@@ -701,9 +701,9 @@ class ReplayEngine:
         The screenshot is captured *here*, fresh from the surface, rather than
         taken from `obs`. Ordinary observations are captured with
         ``screenshot=False`` because a picture per step means dozens of images
-        of a bank screen per run — nearly all unread, all regulated data at
+        of a bank screen per run - nearly all unread, all regulated data at
         rest. On a failure the picture earns its cost, and it is the one moment
-        we are willing to pay it (§3.5).
+        we are willing to pay it (section 3.5).
         """
         if result.kind is not ResultKind.SUCCESS:
             try:
@@ -750,7 +750,7 @@ def matches(expect: Expectation, obs: Observation, before: Observation | None = 
             wanted = expect.value if isinstance(expect.value, str) else None
             if wanted is None:
                 # A ParamRef survived into evaluation. Treat as satisfied rather
-                # than failing the run on a check we cannot evaluate — the step
+                # than failing the run on a check we cannot evaluate - the step
                 # itself already succeeded, and the caller-facing checkpoint
                 # still has to pass.
                 return True

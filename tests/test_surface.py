@@ -1,4 +1,4 @@
-"""Surface tests — a real browser against a real server.
+"""Surface tests - a real browser against a real server.
 
 These assert the properties the rest of the system is built on. If any of them
 break, artifacts stop being replayable and the failure would otherwise show up
@@ -44,7 +44,7 @@ async def sign_in(surface: PlaywrightWebSurface, base: str) -> None:
 
 async def test_observation_spans_every_frame(surface, live_app):
     """Content lives in a child document. An observation that only reads the
-    root frame sees an empty screen — a quiet, expensive failure."""
+    root frame sees an empty screen - a quiet, expensive failure."""
     await sign_in(surface, live_app)
     obs = await surface.observe(screenshot=False)
     frames = {n.frame for n in obs.nodes}
@@ -117,8 +117,8 @@ async def test_typing_replaces_rather_than_appends(surface, live_app):
     await surface.act(Action(ActionType.CLICK, node_id=button.node_id))
 
     # Wait on something only the POST can produce. Waiting for "the field
-    # contains 99999" would match the *pre-submit* page — we just typed that
-    # value — so the wait would return instantly, hand back a doomed node, and
+    # contains 99999" would match the *pre-submit* page - we just typed that
+    # value - so the wait would return instantly, hand back a doomed node, and
     # the in-flight navigation would then destroy it. A post-condition must be
     # discriminating: false before the action, true after. See DECISIONS D-011.
     obs = await surface.wait_until(
@@ -148,7 +148,7 @@ async def test_a_value_is_never_its_own_label(surface, live_app):
     """The load-bearing half of label detection, against the real screen.
 
     A locator anchored on a value only ever finds the record it was recorded
-    against — and it passes every test run against that record, which is what
+    against - and it passes every test run against that record, which is what
     makes it dangerous. Each balance on this screen must be anchored on the
     text beside it, never on the number itself.
     """

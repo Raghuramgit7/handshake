@@ -1,6 +1,6 @@
 """Trace → CapabilityArtifact.
 
-Brief §3.2 requires the artifact be "decoupled from the raw model transcript".
+Brief section 3.2 requires the artifact be "decoupled from the raw model transcript".
 This module is that decoupling, and it does five jobs the transcript cannot do
 for itself:
 
@@ -9,7 +9,7 @@ for itself:
 
 2. **Promote literals to typed parameters.** Every value the model typed becomes
    an input, named from the label beside the field. This is what makes a
-   recording reusable — and it is also a privacy control, because the member id
+   recording reusable - and it is also a privacy control, because the member id
    used during recording stops existing in the artifact.
 
 3. **Recognise credentials.** A field labelled "password" does not become a
@@ -24,8 +24,8 @@ for itself:
 
 5. **Infer discriminating expectations.** Per docs/DECISIONS.md D-011, an
    expectation that was already true before the action cannot witness that the
-   action happened. The compiler prefers observed *transitions* — a URL change,
-   text that did not exist a moment ago — and refuses to emit a value assertion
+   action happened. The compiler prefers observed *transitions* - a URL change,
+   text that did not exist a moment ago - and refuses to emit a value assertion
    against a field the step itself just filled.
 
 Everything here is deterministic. No model is involved in compilation: the
@@ -68,7 +68,7 @@ from handshake.surface.types import ActionType
 # Labels whose value is a credential: never a caller-supplied parameter.
 _SECRET_LABELS = ("password", "pin", "passcode", "secret", "token")
 # Labels that identify the operator rather than the business entity. Also
-# runtime-supplied — the calling agent should not be choosing which operator
+# runtime-supplied - the calling agent should not be choosing which operator
 # account to act as.
 _OPERATOR_LABELS = ("operator", "user id", "username", "login")
 
@@ -106,7 +106,7 @@ def _pattern_for(sample: str) -> str | None:
 
 def _describe(step: TraceStep) -> str:
     label = step.target_label or step.target_name or step.target_role
-    return f"{step.target_role} “{label}”" if label else step.target_role
+    return f'{step.target_role} "{label}"' if label else step.target_role
 
 
 def build_target(step: TraceStep) -> Target:
@@ -186,7 +186,7 @@ def build_expectation(
 
     Preference order follows how *discriminating* each signal is (D-011):
 
-      1. a URL transition — inherently false before, true after
+      1. a URL transition - inherently false before, true after
       2. text that appeared as a result of the action
       3. a value assertion, and only when the field did not already hold it
 
@@ -314,7 +314,7 @@ class Compiler:
 
         # Free text carries literals too. The model narrates what it is doing
         # ("Type password demo1234 into the Password field"), and those notes are
-        # kept deliberately — a step whose rationale reads oddly is the cheapest
+        # kept deliberately - a step whose rationale reads oddly is the cheapest
         # signal of a bad recording. But they must be sanitised, and only here,
         # once every parameter is known. Anything a human or a model wrote is
         # untrusted with respect to secrets.
@@ -380,7 +380,7 @@ class Compiler:
 
         The description is the natural-language goal a human typed to start
         discovery, and goals routinely name the very things we just
-        parameterised — *"sign in as jsmith with password demo1234, then look up
+        parameterised - *"sign in as jsmith with password demo1234, then look up
         member 12345"*. Copying it verbatim would put a working credential into
         a file destined for a public git repository, and would also describe the
         capability as though it only applied to one member.
@@ -397,7 +397,7 @@ class Compiler:
             # A redaction placeholder is not a value. When several fields were
             # scrubbed they all collapse to the same placeholder string, so
             # mapping it to a parameter name attributes every occurrence to
-            # whichever field happened to be processed last — the description
+            # whichever field happened to be processed last - the description
             # then reads "sign in as operator {password}". Leave the placeholder
             # visible instead: "the goal named a credential and it was removed"
             # is the accurate statement.
@@ -458,31 +458,31 @@ class Compiler:
                 InputParam(
                     name=name,
                     type=ValueType.STRING,
-                    description=f"Credential for “{label}”, resolved at run time.",
+                    description=f'Credential for "{label}", resolved at run time.',
                     sensitive=True,
                     secret_ref=f"{self.archetype}.{name}",
                 )
             )
-            notes.append(f"{name}: credential — stored as a secret reference, not a value")
+            notes.append(f"{name}: credential - stored as a secret reference, not a value")
             return name
 
         if any(marker in low for marker in _OPERATOR_LABELS):
             inputs.append(
                 InputParam(
                     name=name,
-                    description=f"Operator identity for “{label}”, resolved at run time.",
+                    description=f'Operator identity for "{label}", resolved at run time.',
                     sensitive=True,
                     secret_ref=f"{self.archetype}.{name}",
                 )
             )
-            notes.append(f"{name}: operator identity — runtime-supplied, not caller-supplied")
+            notes.append(f"{name}: operator identity - runtime-supplied, not caller-supplied")
             return name
 
         inputs.append(
             InputParam(
                 name=name,
                 type=_infer_type(literal),
-                description=f"Value for “{label}”.",
+                description=f'Value for "{label}".',
                 pattern=_pattern_for(literal),
             )
         )
@@ -495,7 +495,7 @@ class Compiler:
         """Build extraction locators, anchored on labels rather than values.
 
         This is a correction the compiler exists to make. During discovery the
-        model read a table cell it found by its *content* — it saw "$4,823.19"
+        model read a table cell it found by its *content* - it saw "$4,823.19"
         and read that node. Recording that as the locator would be circular: the
         value changes per member, so the locator would fail for every member
         except the one used during recording.
@@ -529,10 +529,10 @@ class Compiler:
                             frame=step.target_frame,
                         ),
                     ],
-                    describe=f"value beside “{label}”",
+                    describe=f'value beside "{label}"',
                 )
                 notes.append(
-                    f"{output_name}: re-anchored on label “{label}” — the discovery run "
+                    f'{output_name}: re-anchored on label "{label}" - the discovery run '
                     "located this node by its value, which would not generalise"
                 )
             else:
@@ -549,7 +549,7 @@ class Compiler:
                     describe=f"{step.target_role} at recorded position",
                 )
                 notes.append(
-                    f"{output_name}: no usable label beside the value — falling back to a "
+                    f"{output_name}: no usable label beside the value - falling back to a "
                     "structural path, which is the weakest locator we emit"
                 )
 
@@ -560,7 +560,7 @@ class Compiler:
                 OutputField(
                     name=output_name,
                     type=_infer_type(sample),
-                    description=f"Read from the screen beside “{label or 'recorded position'}”.",
+                    description=f'Read from the screen beside "{label or "recorded position"}".',
                 )
             )
         return extractions, outputs
@@ -589,7 +589,7 @@ class Compiler:
                 contains="/" + tail.split("/", 3)[-1] if tail.count("/") >= 3 else tail,
             )
 
-        notes.append("checkpoint: nothing observable to assert — artifact needs review")
+        notes.append("checkpoint: nothing observable to assert - artifact needs review")
         return Expectation(kind=ExpectKind.ANY)
 
     @staticmethod

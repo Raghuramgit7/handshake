@@ -1,9 +1,9 @@
-"""State classification — how replay recognises an exceptional screen without a
+"""State classification - how replay recognises an exceptional screen without a
 model.
 
-Brief §3.3 requires replay to detect validation errors, "record not found",
+Brief section 3.3 requires replay to detect validation errors, "record not found",
 permission denials, unexpected dialogs, session timeouts, and slow or failed
-loads — **with no LLM in the loop**. So the knowledge of what those screens look
+loads - **with no LLM in the loop**. So the knowledge of what those screens look
 like has to come from somewhere else, and it cannot be improvised at replay time.
 
 The answer is a declarative catalogue of **signatures**, and the key decision is
@@ -11,17 +11,17 @@ where it lives: at the **app archetype**, not inside an individual recording.
 
 Putting signatures in a recording would mean every capability independently
 re-learns that this product renders validation failures in a red box at the top
-of the frame — dozens of copies, drifting apart, each one only as good as the
+of the frame - dozens of copies, drifting apart, each one only as good as the
 run that produced it. At the archetype level, one catalogue serves every
 capability for that product, and it is reviewable on its own terms.
 
 It is also the natural attachment point for per-tenant and per-version overrides
-(§3.7). A tenant that rebrands "No member found" to "Member not on file" needs to
+(section 3.7). A tenant that rebrands "No member found" to "Member not on file" needs to
 change one entry, not re-record every capability. So one component answers both
 the error-taxonomy requirement and part of the multi-tenant one.
 
 Signatures match on **screen text**, not HTTP status. That is not a shortcut: the
-mock app — like its real-world ancestors — returns HTTP 200 for not-found,
+mock app - like its real-world ancestors - returns HTTP 200 for not-found,
 permission-denied, and validation errors alike, and bounces to a normal-looking
 login page when a session expires. Status codes simply do not carry this
 information in legacy back-office software.
@@ -119,7 +119,7 @@ def mockbank_catalogue(tenant: str | None = None) -> SignatureCatalogue:
     """Signatures for the MockBank core.
 
     In production this would be authored once per vendor product and reviewed
-    like any other operational config — not inferred, and not per-capability.
+    like any other operational config - not inferred, and not per-capability.
     """
     return SignatureCatalogue(
         archetype="mockbank-core",
@@ -147,8 +147,8 @@ def mockbank_catalogue(tenant: str | None = None) -> SignatureCatalogue:
             # ---- recoverable: handled internally, reported
             # Matches the expiry *banner*, not the sign-on page.
             #
-            # An earlier version matched "operator sign on" — the login page's
-            # own header — and so classified the legitimate first screen of every
+            # An earlier version matched "operator sign on" - the login page's
+            # own header - and so classified the legitimate first screen of every
             # sign-in flow as a session expiry. A signature has to distinguish
             # the exceptional case from the identical-looking legitimate one:
             # "which screen am I on" is not the same question as "is this screen

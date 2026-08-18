@@ -1,8 +1,8 @@
-"""Redaction — applied at capture, never as a later clean-up pass.
+"""Redaction - applied at capture, never as a later clean-up pass.
 
-Brief §3.2 says record the run; §3.4 says never persist raw regulated data. Those
-requirements point in opposite directions, and the naive recorder — screenshot
-and DOM straight to disk — resolves them the wrong way. Every screen this system
+Brief section 3.2 says record the run; section 3.4 says never persist raw regulated data. Those
+requirements point in opposite directions, and the naive recorder - screenshot
+and DOM straight to disk - resolves them the wrong way. Every screen this system
 observes is a bank back-office screen containing member names, SSNs, account
 numbers and balances.
 
@@ -13,7 +13,7 @@ The resolution has three parts, and only the first one lives here:
    value has been stored and is waiting to be cleaned up, because "store then
    scrub" fails the moment a process dies between the two steps.
 
-2. **Artifacts store how to obtain a value, never the value** — enforced by the
+2. **Artifacts store how to obtain a value, never the value** - enforced by the
    schema in ``handshake.artifact``, not by this module.
 
 3. **Parameterisation is a privacy mechanism.** The member id observed during
@@ -22,7 +22,7 @@ The resolution has three parts, and only the first one lives here:
 
 Classification is label-driven first and pattern-driven second. Patterns alone
 would be guesswork; labels alone would miss anything the app renders without
-one. Both are needed, and both are deliberately conservative — over-redacting a
+one. Both are needed, and both are deliberately conservative - over-redacting a
 balance costs a reviewer a second glance, under-redacting one is a breach.
 """
 
@@ -31,7 +31,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-REDACTED = "«redacted»"
+#: Written into artifacts and evidence, so plain ASCII: a marker that renders
+#: as escape sequences in a document meant for human review defeats the point.
+REDACTED = "[redacted]"
 
 # Field labels that mark the *adjacent* value as regulated. Matched
 # case-insensitively against a node's accessible name or its nearest label.
@@ -60,7 +62,7 @@ PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("ssn", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
     ("ssn_masked", re.compile(r"\*{3}-\*{2}-\d{4}")),
     # Card numbers: 13-19 contiguous digits, or the conventional 4-4-4-4
-    # grouping. Deliberately NOT `(?:\d[ -]?){13,19}` — that also matches a
+    # grouping. Deliberately NOT `(?:\d[ -]?){13,19}` - that also matches a
     # timestamp like "20260814-152857", and over-redaction has its own cost:
     # it silently destroyed an artifact's provenance link back to its evidence
     # run. A redactor that eats identifiers is not "safe", it is lossy.
@@ -104,7 +106,7 @@ def scrub(text: str) -> tuple[str, list[Redaction]]:
 def scrub_value(label: str, value: str) -> tuple[str, list[Redaction]]:
     """Scrub a labelled field.
 
-    A sensitive *label* redacts the whole value regardless of its shape — that is
+    A sensitive *label* redacts the whole value regardless of its shape - that is
     the label-driven path, and it is the primary one. Pattern matching then runs
     over everything else.
     """

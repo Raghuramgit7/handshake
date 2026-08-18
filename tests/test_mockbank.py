@@ -118,7 +118,7 @@ def test_posting_is_not_idempotent():
 
 
 def test_the_admin_journal_reports_what_was_committed():
-    """Used by tests to assert that a blocked run committed nothing — an
+    """Used by tests to assert that a blocked run committed nothing - an
     assertion about the app's state, not about our own logs."""
     c = signed_in()
     c.post("/_admin/postings/clear")

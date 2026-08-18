@@ -133,7 +133,7 @@ def test_a_takeover_can_be_cancelled_when_no_operator_comes(session):
 
 def test_human_actions_are_recorded_against_nodes_not_coordinates(session):
     """Recording the node keeps a human's work in the same vocabulary the agent
-    uses — which is what would let a human-assisted run be promoted into an
+    uses - which is what would let a human-assisted run be promoted into an
     artifact. A coordinate never could."""
     session.request_takeover("stuck")
     session.attach_human("alice")
@@ -149,7 +149,7 @@ def test_human_actions_are_recorded_against_nodes_not_coordinates(session):
 
 
 def test_an_intervention_carries_enough_context_to_act_on(tmp_path):
-    """§3.6 lists what an operator needs: which capability, the step, the state,
+    """section 3.6 lists what an operator needs: which capability, the step, the state,
     and why it stopped. An operator paged to a bank screen without those has to
     reconstruct the automation's intent before touching anything."""
     store = InterventionStore(tmp_path)

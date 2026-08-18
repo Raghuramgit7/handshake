@@ -1,9 +1,9 @@
 {
-  "run_id": "discovery-\u00abredacted\u00bb",
-  "goal": "Sign in as operator \u00abredacted\u00bb with password \u00abredacted\u00bb, then look up member 12345 and read the value shown beside the 'Savings Balance' label.",
+  "run_id": "discovery-01-llm-run",
+  "goal": "Sign in as operator [redacted] with password [redacted], then look up member 12345 and read the value shown beside the 'Savings Balance' label.",
   "target_url": "http://127.0.0.1:8800/login",
   "status": "completed",
-  "summary": "Successfully signed in as \u00abredacted\u00bb, looked up member 12345, and read the savings balance of $4,823.19.",
+  "summary": "Successfully signed in as [redacted], looked up member 12345, and read the savings balance of $4,823.19.",
   "outputs": {
     "savings_balance": "$4,823.19"
   },
@@ -17,7 +17,7 @@
       "action": {
         "type": "type",
         "node_id": "main:29",
-        "value": "\u00abredacted\u00bb",
+        "value": "[redacted]",
         "url": null
       },
       "outcome": "ok",
@@ -38,7 +38,7 @@
         "url": "http://127.0.0.1:8800/login",
         "title": "Core Banking System - Sign On",
         "new_texts": [
-          "\u00abredacted\u00bb"
+          "[redacted]"
         ]
       },
       "policy": {
@@ -48,7 +48,7 @@
       },
       "extracted": null,
       "error": null,
-      "model_reason": "Type username \u00abredacted\u00bb into the Operator ID field.",
+      "model_reason": "Type username [redacted] into the Operator ID field.",
       "screenshot_ref": null,
       "at": 1786746552.492413
     },
@@ -57,7 +57,7 @@
       "action": {
         "type": "type",
         "node_id": "main:35",
-        "value": "\u00abredacted\u00bb",
+        "value": "[redacted]",
         "url": null
       },
       "outcome": "ok",
@@ -88,7 +88,7 @@
       },
       "extracted": null,
       "error": null,
-      "model_reason": "Type password \u00abredacted\u00bb into the Password field.",
+      "model_reason": "Type password [redacted] into the Password field.",
       "screenshot_ref": null,
       "at": 1786746566.064696
     },
@@ -212,11 +212,11 @@
           "Type",
           "Balance",
           "Status",
-          "\u00abredacted\u00bb",
+          "[redacted]",
           "Savings",
           "$4,823.19",
           "Open",
-          "\u00abredacted\u00bb"
+          "[redacted]"
         ]
       },
       "policy": {

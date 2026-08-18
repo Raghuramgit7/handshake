@@ -4,7 +4,7 @@ Record-once / replay-many computer use for legacy back-office banking software.
 
 An LLM figures out how to do a task **once**, by driving a real UI. What it learned is
 compiled into a typed, reviewable **capability artifact**. Every run after that is
-deterministic — no model in the decision loop — and returns a typed result an AI agent can
+deterministic - no model in the decision loop - and returns a typed result an AI agent can
 branch on. When the automation cannot safely proceed, a human takes over **the same live
 browser session** and hands it back.
 
@@ -45,8 +45,8 @@ cp .env.example .env    # then fill in GEMINI_API_KEY
 ```
 
 **Everything except `discover` runs with no model access and no API key.** Replay is the
-production path and never calls an LLM, so the interesting half of this system — the
-artifact, deterministic replay, the error taxonomy, escalation, handoff — can be exercised
+production path and never calls an LLM, so the interesting half of this system - the
+artifact, deterministic replay, the error taxonomy, escalation, handoff - can be exercised
 offline. That is a property of the design, not a convenience for reviewers.
 
 Secrets are never committed. `.env` is gitignored, artifacts store secret *references*
@@ -63,7 +63,7 @@ Start the mock core-banking app in one terminal and leave it running:
 ./.venv/bin/python -m uvicorn mockbank.app:app --port 8800
 ```
 
-### 1. Discover — the LLM drives a real UI
+### 1. Discover - the LLM drives a real UI
 
 ```bash
 ./.venv/bin/python -m handshake.cli discover \
@@ -79,14 +79,14 @@ Writes a trace to `evidence/discovery-*/` and compiles
 *Needs `GEMINI_API_KEY`. A capability is already committed, so you can skip straight to
 replay.*
 
-### 2. Approve — unattended replay is gated on review
+### 2. Approve - unattended replay is gated on review
 
 ```bash
 ./.venv/bin/python -m handshake.cli approve \
   capabilities/mockbank-core/member.savings_balance.read.json --by "your name"
 ```
 
-### 3. Replay — deterministic, no model
+### 3. Replay - deterministic, no model
 
 ```bash
 ./.venv/bin/python -m handshake.cli replay \
@@ -94,7 +94,7 @@ replay.*
 ```
 
 ```
-SUCCESS — returned savings_balance
+SUCCESS - returned savings_balance
   ok  s1 type    textbox "Operator ID"      via label_proximity (3/3 strategies agreed)
   ok  s2 type    textbox "Password"         via label_proximity (3/3 strategies agreed)
   ok  s3 click   button  "Sign On"          via role_name       (3/3 strategies agreed)
@@ -104,7 +104,7 @@ SUCCESS — returned savings_balance
   savings_balance = $4,823.19
 ```
 
-### 4. The parts that matter — errors and exceptional states
+### 4. The parts that matter - errors and exceptional states
 
 A capability that only works on the happy path is not useful in production, so the
 interesting runs are these:
@@ -131,10 +131,10 @@ $F/clear >/dev/null
 
 Drives a replay into an escalation, then serves an operator console at
 <http://127.0.0.1:8801/operator>. The session stays alive and frozen. Click **take
-control** and you are driving the *same browser* the automation was using — landed on the
+control** and you are driving the *same browser* the automation was using - landed on the
 exact screen that stopped it. Act, then hand back; automation re-observes and resumes.
 
-### 6. A capability that commits — and the gate in front of it
+### 6. A capability that commits - and the gate in front of it
 
 `member.subaccount.open` opens a sub-account. Its final step posts to the core and
 **cannot be undone**; pressing it twice opens two accounts.
@@ -147,7 +147,7 @@ ARGS="-p member_number=12345 -p product=Vacation Club Savings -p initial_deposit
 
 # Unattended: runs all nine safe steps, then stops at the irreversible one.
 ./.venv/bin/python -m handshake.cli replay $CAP $ARGS
-curl -s http://127.0.0.1:8800/_admin/postings     # → [] — nothing was committed
+curl -s http://127.0.0.1:8800/_admin/postings     # → [] - nothing was committed
 
 # Supervised: an irreversible step runs only with a named human accountable.
 ./.venv/bin/python -m handshake.cli replay $CAP $ARGS --supervised "your name"
@@ -155,7 +155,7 @@ curl -s http://127.0.0.1:8800/_admin/postings     # → one posting
 ```
 
 The operator arrives at a filled-in confirmation screen with one decision left to
-make — the gate stops *at* the irreversible control, not before it. An automation
+make - the gate stops *at* the irreversible control, not before it. An automation
 that gives up early is not safe, it is useless.
 
 *This capability is **hand-authored**, not discovery-recorded: the free-tier quota ran
@@ -163,7 +163,7 @@ out part-way through its discovery run (`evidence/discovery-02-write-partial/`).
 artifact says so in its `provenance` block. The read capability above is
 discovery-recorded.*
 
-### 7. The catalog — capabilities as tools an agent can call
+### 7. The catalog - capabilities as tools an agent can call
 
 ```bash
 ./.venv/bin/python -m handshake.cli serve          # http://127.0.0.1:8802
@@ -185,12 +185,12 @@ The agent discovers 2 capability(ies):
 ```
 
 The agent knows nothing about browsers, locators, or the bank's screens. The tool
-definitions are the artifacts' own `contract` blocks rendered unchanged — the payoff of
+definitions are the artifacts' own `contract` blocks rendered unchanged - the payoff of
 splitting contract from body. The catalog refuses a draft (`409`), refuses an irreversible
 capability without a named supervisor (`423`), and refuses a caller that tries to supply a
 credential (`400`).
 
-*Falls back to a scripted caller if no `GEMINI_API_KEY` is set — the contract is the point,
+*Falls back to a scripted caller if no `GEMINI_API_KEY` is set - the contract is the point,
 not the model.*
 
 ### Regenerate all committed evidence
@@ -231,8 +231,8 @@ src/handshake/
 
 mockbank/      the target app: deliberately hostile, with injectable faults.
 capabilities/  compiled artifacts (JSON, diffable).
-evidence/      committed runs — see evidence/README.md.
-docs/          DECISIONS.md (the reasoning, including what was wrong first) · PLAN.md
+evidence/      committed runs - see evidence/README.md.
+docs/          DECISIONS.md (the reasoning, including what was wrong first) | PLAN.md
 ```
 
 ### The target application

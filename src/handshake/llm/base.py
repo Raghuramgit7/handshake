@@ -1,7 +1,7 @@
 """The provider seam.
 
-The discovery model is a *dependency*, not a foundation. Replay — the production
-path — never calls an LLM at all, so the model is confined to one component and
+The discovery model is a *dependency*, not a foundation. Replay - the production
+path - never calls an LLM at all, so the model is confined to one component and
 sits behind an interface narrow enough to swap.
 
 That is not a hypothetical benefit here. This project ships against Gemini for
@@ -60,7 +60,7 @@ class Completion:
     # Set when a fallback model served the request, so evidence records which
     # model actually produced a run rather than which one we asked for.
     served_by_fallback: bool = False
-    # The provider's verbatim parts for this turn — see Turn.raw_parts.
+    # The provider's verbatim parts for this turn - see Turn.raw_parts.
     raw_parts: list[dict[str, Any]] = field(default_factory=list)
 
 

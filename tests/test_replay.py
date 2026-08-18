@@ -52,7 +52,7 @@ def test_label_proximity_finds_a_control_with_no_accessible_name():
 
 
 def test_resolution_falls_back_when_the_primary_strategy_misses():
-    """A renamed button still resolves — and the fallback is reported."""
+    """A renamed button still resolves - and the fallback is reported."""
     obs = screen(
         node("t1", Role.CELL, "Member Number"),
         node("i1", Role.TEXTBOX, ""),
@@ -110,7 +110,7 @@ def test_disagreeing_strategies_raise_a_drift_signal():
 
 def test_label_proximity_does_not_reach_across_the_page():
     """An unbounded search silently adopts an unrelated control much further
-    down — which resolves successfully and does the wrong thing."""
+    down - which resolves successfully and does the wrong thing."""
     obs = screen(
         node("t1", Role.CELL, "Member Number"),
         *[node(f"pad{i}", Role.CELL, f"filler {i}") for i in range(12)],
@@ -158,7 +158,7 @@ def test_the_ordinary_sign_on_page_is_not_an_exceptional_state():
 
 
 def test_a_tenant_override_replaces_a_signature_without_re_recording():
-    """§3.7: a rebranded message is a one-line config change, not a
+    """section 3.7: a rebranded message is a one-line config change, not a
     re-recording of every capability for that tenant."""
     obs = screen(node("m", Role.TEXT, "Member not on file"))
 
@@ -208,7 +208,7 @@ def test_a_business_outcome_is_not_ok():
 
 def test_success_evidence_records_output_names_never_values():
     """Extracted values go to the caller. Evidence records that an output was
-    produced, not what it was — it is regulated data."""
+    produced, not what it was - it is regulated data."""
     result = ReplayResult(
         kind=ResultKind.SUCCESS,
         capability_id="c",
@@ -221,7 +221,7 @@ def test_success_evidence_records_output_names_never_values():
 
 
 def test_a_failure_reports_step_expected_and_observed():
-    """§3.3: 'what step, what was expected, what was observed'."""
+    """section 3.3: 'what step, what was expected, what was observed'."""
     result = ReplayResult(
         kind=ResultKind.FAILURE,
         capability_id="c",
@@ -242,7 +242,7 @@ def test_the_recorder_scrubs_registered_secrets(tmp_path):
     evidence stays in the git history after the file is deleted.
 
     Capture-time redaction covers what is read off a screen. It does not cover
-    a credential arriving by another route — and two did: the natural-language
+    a credential arriving by another route - and two did: the natural-language
     goal a human types to start discovery, and the model's own narration of
     what it is doing.
     """
@@ -259,12 +259,12 @@ def test_the_recorder_scrubs_registered_secrets(tmp_path):
     log = (tmp_path / "t" / "run.jsonl").read_text()
     assert "demo1234" not in log
     assert json.loads((tmp_path / "t" / "s.json").read_text())["nested"]["list"][0].endswith(
-        "«redacted»"
+        "[redacted]"
     )
 
 
 def test_the_recorder_scrubs_regulated_patterns_without_being_told(tmp_path):
-    """Account numbers and SSNs are caught by shape, not by registration —
+    """Account numbers and SSNs are caught by shape, not by registration - 
     nobody has to remember to declare them."""
     from handshake.evidence.recorder import RunRecorder
 

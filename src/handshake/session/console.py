@@ -1,6 +1,6 @@
 """The operator console.
 
-Brief §3.6 is explicit that a full co-browsing console is out of scope and that
+Brief section 3.6 is explicit that a full co-browsing console is out of scope and that
 the console may be mocked, *"but make the handoff mechanism and the
 control-transfer model real and well-reasoned."* So the spend goes into the
 mechanism and the UI stays deliberately ugly.
@@ -8,7 +8,7 @@ mechanism and the UI stays deliberately ugly.
 **What is real.** The operator drives the *same live browser session* the
 automation was using. Frames arrive over CDP ``Page.startScreencast`` and clicks
 and keystrokes go back through ``Input.dispatchMouseEvent`` /
-``dispatchKeyEvent`` — the same input channel the agent uses. There is no second
+``dispatchKeyEvent`` - the same input channel the agent uses. There is no second
 browser, no re-navigation, and no attempt to reconstruct state: the operator
 lands on precisely the screen that defeated the automation, cookies, scroll
 position and all. Every action is gated on the session's ownership state, and
@@ -19,7 +19,7 @@ on-call rotation, queue priority, and multi-operator arbitration. Those are an
 operations product, not a control-transfer model.
 
 The alternatives considered and rejected: a headed browser on the automation
-host is simpler but is not a handoff — it only works if the operator is sitting
+host is simpler but is not a handoff - it only works if the operator is sitting
 at that machine, which no bank ops team is; noVNC in a container is the
 production answer and far too heavy for this budget. CDP screencast is a few
 hundred lines and is genuinely remote.
@@ -48,20 +48,20 @@ def index() -> str:
     rows = []
     for item in INTERVENTIONS.all():
         session = REGISTRY.get(item.session_id)
-        owner = session.owner.value if session else "—"
+        owner = session.owner.value if session else " - "
         live = "" if session else " <i>(session gone)</i>"
         rows.append(
             f"<tr><td><code>{item.id}</code></td>"
             f"<td>{item.reason.value}</td>"
-            f"<td>{item.capability_id or '—'}</td>"
-            f"<td>{item.step_id or '—'}</td>"
+            f"<td>{item.capability_id or ' - '}</td>"
+            f"<td>{item.step_id or ' - '}</td>"
             f"<td>{item.status.value}</td><td>{owner}{live}</td>"
             f"<td>{'<a href=\"/operator/' + item.id + '\">take control</a>' if session else ''}</td>"
             f"</tr>"
         )
     body = "".join(rows) or "<tr><td colspan=7><i>no interventions</i></td></tr>"
     return f"""<!doctype html><meta charset=utf-8>
-<title>Operator — interventions</title>
+<title>Operator - interventions</title>
 <style>
  body{{font:13px/1.5 -apple-system,Segoe UI,sans-serif;margin:24px;color:#111}}
  table{{border-collapse:collapse;width:100%}} td,th{{border:1px solid #ddd;padding:6px 10px;text-align:left}}
@@ -70,7 +70,7 @@ def index() -> str:
 </style>
 <h2>Interventions</h2>
 <p class=note>Automation stopped and asked for a person. Taking control attaches
-you to the <b>same live session</b> — not a fresh one.</p>
+you to the <b>same live session</b> - not a fresh one.</p>
 <table><tr><th>id</th><th>reason</th><th>capability</th><th>step</th>
 <th>status</th><th>session owner</th><th></th></tr>{body}</table>"""
 
@@ -94,7 +94,7 @@ def takeover(intervention_id: str) -> HTMLResponse:
 
     controls = "".join(f"<li>{c}</li>" for c in item.screen.get("controls", [])[:12])
     return HTMLResponse(f"""<!doctype html><meta charset=utf-8>
-<title>Takeover — {item.id}</title>
+<title>Takeover - {item.id}</title>
 <style>
  body{{font:13px/1.5 -apple-system,Segoe UI,sans-serif;margin:16px;color:#111}}
  #wrap{{display:flex;gap:16px;align-items:flex-start}}
@@ -104,17 +104,17 @@ def takeover(intervention_id: str) -> HTMLResponse:
  #status{{padding:6px 10px;background:#eee;margin-bottom:10px}}
  ul{{padding-left:18px;margin:4px 0}}
 </style>
-<h3>Intervention {item.id} <span class=k>— {item.reason.value}</span></h3>
-<div id=status>connecting…</div>
+<h3>Intervention {item.id} <span class=k> - {item.reason.value}</span></h3>
+<div id=status>connecting...</div>
 <div id=wrap>
   <canvas id=screen width=1280 height=900 style="width:820px;height:576px"></canvas>
   <div id=side>
-    <p><span class=k>capability</span><br><code>{item.capability_id or '—'}</code></p>
-    <p><span class=k>goal</span><br>{item.goal or '—'}</p>
-    <p><span class=k>stopped at</span><br><code>{item.step_id or '—'}</code></p>
-    <p><span class=k>expected</span><br><pre>{item.expected or '—'}</pre></p>
-    <p><span class=k>observed</span><br><pre>{item.observed or '—'}</pre></p>
-    <p><span class=k>controls on screen</span><ul>{controls or '<li>—</li>'}</ul></p>
+    <p><span class=k>capability</span><br><code>{item.capability_id or ' - '}</code></p>
+    <p><span class=k>goal</span><br>{item.goal or ' - '}</p>
+    <p><span class=k>stopped at</span><br><code>{item.step_id or ' - '}</code></p>
+    <p><span class=k>expected</span><br><pre>{item.expected or ' - '}</pre></p>
+    <p><span class=k>observed</span><br><pre>{item.observed or ' - '}</pre></p>
+    <p><span class=k>controls on screen</span><ul>{controls or '<li> - </li>'}</ul></p>
     <button id=hand>hand back to automation</button>
     <p class=k id=log></p>
   </div>
@@ -134,7 +134,7 @@ ws.onmessage = (ev) => {{
     img.onload = () => {{ cv.width = img.width; cv.height = img.height; ctx.drawImage(img, 0, 0); }};
     img.src = 'data:image/png;base64,' + msg.data;
   }} else if (msg.type === 'ack') {{
-    log.textContent = `${{++acted}} action(s) recorded — last: ${{msg.detail}}`;
+    log.textContent = `${{++acted}} action(s) recorded - last: ${{msg.detail}}`;
   }} else if (msg.type === 'status') {{
     status.textContent = msg.detail;
   }}
@@ -154,7 +154,7 @@ window.addEventListener('keydown', e => {{
 }});
 document.getElementById('hand').onclick = () => {{
   ws.send(JSON.stringify({{type:'handback'}}));
-  status.textContent = 'handing back…';
+  status.textContent = 'handing back...';
 }};
 </script>""")
 
@@ -248,7 +248,7 @@ async def operator_ws(ws: WebSocket, intervention_id: str) -> None:
             await ws.send_json({"type": "ack", "detail": detail})
     except WebSocketDisconnect:
         # The operator vanished. Control stays with them rather than silently
-        # returning to the agent — an automation that resumes on a screen a
+        # returning to the agent - an automation that resumes on a screen a
         # half-finished manual edit left behind is worse than one that waits.
         session.history.append((0.0, "human-disconnected", "websocket closed"))
     finally:
@@ -259,7 +259,7 @@ async def operator_ws(ws: WebSocket, intervention_id: str) -> None:
 async def _handback(ws: WebSocket, session, item) -> None:
     """Return control to automation, after it has re-observed the screen."""
     session.begin_handback()
-    await ws.send_json({"type": "status", "detail": "re-observing the screen…"})
+    await ws.send_json({"type": "status", "detail": "re-observing the screen..."})
 
     # The human has almost certainly changed things. Automation gets the current
     # screen, not the one it left.
@@ -274,7 +274,7 @@ async def _handback(ws: WebSocket, session, item) -> None:
     INTERVENTIONS.update(item)
 
     await ws.send_json(
-        {"type": "status", "detail": f"handed back — automation resumed at {observation.url}"}
+        {"type": "status", "detail": f"handed back - automation resumed at {observation.url}"}
     )
 
 
@@ -282,7 +282,7 @@ async def _human_click(session, x: float, y: float) -> str:
     """Deliver a real click, and record it against the node underneath.
 
     Recording the *node* rather than the coordinate is what makes the human's
-    work reviewable in the same terms as the agent's — and what would let a
+    work reviewable in the same terms as the agent's - and what would let a
     human-assisted run be promoted into an artifact, since a coordinate could
     never be.
     """

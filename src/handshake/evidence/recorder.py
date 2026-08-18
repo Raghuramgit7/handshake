@@ -1,7 +1,7 @@
-"""Evidence — the record of what actually happened.
+"""Evidence - the record of what actually happened.
 
-Brief §3.5 asks for a structured log of what the agent did and why, plus at least
-one richer signal on failure. §6 fixes the location: ``/evidence/``.
+Brief section 3.5 asks for a structured log of what the agent did and why, plus at least
+one richer signal on failure. section 6 fixes the location: ``/evidence/``.
 
 Two rules shape this module:
 
@@ -38,7 +38,7 @@ class RunRecorder:
     root: Path = EVIDENCE_ROOT
     # Declared so `slots=True` reserves it; opened in __post_init__.
     _log: IO[str] | None = field(default=None, init=False, repr=False)
-    #: Literal values that must never appear on disk — credentials the runtime
+    #: Literal values that must never appear on disk - credentials the runtime
     #: supplied for this run. See `register_secrets`.
     _secrets: set[str] = field(default_factory=set, init=False, repr=False)
 
@@ -57,7 +57,7 @@ class RunRecorder:
         Capture-time redaction (``handshake.policy.redaction``) handles what is
         read off a *screen*, and pattern matching catches recognisable shapes
         like SSNs and account numbers. Neither covers an arbitrary credential
-        arriving through some other path — and two did: the natural-language
+        arriving through some other path - and two did: the natural-language
         goal a human typed to start discovery ("sign in with password
         demo1234"), and the model's own narration of what it was doing.
 
@@ -85,7 +85,7 @@ class RunRecorder:
     # ----------------------------------------------------------------- write
 
     def event(self, name: str, **fields: Any) -> None:
-        """Append one structured line. The 'why' lives in these fields — a log
+        """Append one structured line. The 'why' lives in these fields - a log
         that only records what happened is not debuggable."""
         record = {"t": round(time.time(), 3), "event": name, **self._clean(fields)}
         assert self._log is not None

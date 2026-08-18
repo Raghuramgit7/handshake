@@ -104,7 +104,7 @@ def test_provenance_is_published(client):
 def test_an_unapproved_capability_is_listed_but_not_callable(client, catalog_root):
     """Listed, so an agent can see it exists and is pending review. Not
     callable, because a model choosing from a catalog cannot judge whether a
-    recording was ever read by a human — the catalog can."""
+    recording was ever read by a human - the catalog can."""
     set_state(catalog_root, "member.savings_balance.read", LifecycleState.DRAFT)
 
     entries = {e["tool"]["name"]: e for e in client.get("/capabilities").json()["capabilities"]}
@@ -120,7 +120,7 @@ def test_an_unapproved_capability_is_listed_but_not_callable(client, catalog_roo
 
 def test_an_irreversible_capability_refuses_an_unsupervised_call(client, catalog_root):
     """An HTTP caller has no session to hand to a human, so the honest answer is
-    to refuse and say what would unblock it — not to escalate into a void."""
+    to refuse and say what would unblock it - not to escalate into a void."""
     approve(catalog_root, "member.subaccount.open")
 
     response = client.post(

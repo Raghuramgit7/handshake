@@ -2,7 +2,7 @@
 {% set title = 'Member Detail' %}
 {% block body %}
 <!-- The checkpoint anchor for the read capability. It is a styled div, not an
-     <h1>, so it surfaces in the AX tree by text rather than by heading role —
+     <h1>, so it surfaces in the AX tree by text rather than by heading role - 
      which is exactly the situation a checkpoint strategy has to cope with in
      a non-semantic app. -->
 <div class="hdr" id="{{ control_id('lblPageTitle') }}">MEMBER DETAIL</div>
@@ -26,7 +26,7 @@
   <tr>
     <td><font color="#333333">SSN</font></td>
     <!-- Regulated data on screen. The recorder must redact this before it
-         reaches disk, an artifact, or the model context (brief §3.4). -->
+         reaches disk, an artifact, or the model context (brief section 3.4). -->
     <td colspan="3"><b>***-**-{{ m.ssn_last4 }}</b></td>
   </tr>
 </table>

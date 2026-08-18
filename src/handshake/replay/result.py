@@ -1,6 +1,6 @@
 """The replay result contract.
 
-Brief §3.3 mandates the shape: replay must distinguish
+Brief section 3.3 mandates the shape: replay must distinguish
 
   - **expected business outcomes** the caller needs to know about
     ("no such member" is a legitimate result, not a crash),
@@ -10,7 +10,7 @@ Brief §3.3 mandates the shape: replay must distinguish
 The distinction is the whole point of the contract, because callers act
 completely differently on each. A calling agent told "MEMBER_NOT_FOUND" should
 tell the member; told "FAILURE", it should stop and page someone. Collapsing the
-two — the natural thing to do when everything is an exception — makes the caller
+two - the natural thing to do when everything is an exception - makes the caller
 unable to tell "the bank says no" from "our automation is broken", which in a
 back-office context is the difference between answering a question and silently
 mis-servicing an account.
@@ -65,9 +65,9 @@ class Recovery:
 class StepReport:
     """Per-step record. This is what makes a failure debuggable.
 
-    §3.3 asks for "what step, what was expected, what was observed". Because
+    section 3.3 asks for "what step, what was expected, what was observed". Because
     every step carries its own expectation in the artifact, all three are
-    available without reconstruction — which is the practical payoff of putting
+    available without reconstruction - which is the practical payoff of putting
     expectations in the schema rather than inferring them at replay time.
     """
 
@@ -109,7 +109,7 @@ class ReplayResult:
     #: evidence records that an output was produced, never what it was.
     outputs: dict[str, str] = field(default_factory=dict)
 
-    #: BUSINESS_OUTCOME only — a code the contract declared, so a caller can
+    #: BUSINESS_OUTCOME only - a code the contract declared, so a caller can
     #: branch on it without string-matching an error message.
     outcome_code: str = ""
     outcome_detail: str = ""
@@ -126,7 +126,7 @@ class ReplayResult:
 
     steps: list[StepReport] = field(default_factory=list)
     recoveries: list[Recovery] = field(default_factory=list)
-    #: Raised when locator strategies disagreed — the app may have changed under
+    #: Raised when locator strategies disagreed - the app may have changed under
     #: us. Not a failure: the run succeeded, but something is worth looking at.
     drift_signals: list[str] = field(default_factory=list)
     duration_ms: int = 0
@@ -152,7 +152,7 @@ class ReplayResult:
         }
         match self.kind:
             case ResultKind.SUCCESS:
-                # Names and types only — never the values.
+                # Names and types only - never the values.
                 payload["outputs"] = sorted(self.outputs)
             case ResultKind.BUSINESS_OUTCOME:
                 payload["outcome"] = {
@@ -176,14 +176,14 @@ class ReplayResult:
     def summary(self) -> str:
         match self.kind:
             case ResultKind.SUCCESS:
-                return f"SUCCESS — returned {', '.join(sorted(self.outputs)) or 'no outputs'}"
+                return f"SUCCESS - returned {', '.join(sorted(self.outputs)) or 'no outputs'}"
             case ResultKind.BUSINESS_OUTCOME:
-                return f"BUSINESS_OUTCOME {self.outcome_code} — {self.outcome_detail}"
+                return f"BUSINESS_OUTCOME {self.outcome_code} - {self.outcome_detail}"
             case ResultKind.FAILURE:
                 return (
-                    f"FAILURE at {self.failed_step} — "
+                    f"FAILURE at {self.failed_step} - "
                     f"expected {self.expected!r}, observed {self.observed!r}"
                 )
             case ResultKind.ESCALATED:
-                return f"ESCALATED — {self.escalation_reason}"
+                return f"ESCALATED - {self.escalation_reason}"
         return self.kind.value  # pragma: no cover

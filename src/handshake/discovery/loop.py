@@ -1,12 +1,12 @@
-"""The LLM-driven discovery loop (brief §3.1).
+"""The LLM-driven discovery loop (brief section 3.1).
 
 observe → decide → act, until the goal is met or a stopping condition fires.
 
 Three choices worth defending:
 
 **The action space is ours, not the provider's built-in computer-use tool.**
-A screenshot+coordinates tool would work here — this key even has access to
-one — but the actions it produces are not recordable: a coordinate is not a
+A screenshot+coordinates tool would work here - this key even has access to
+one - but the actions it produces are not recordable: a coordinate is not a
 durable way to identify a control (docs/DECISIONS.md D-004). Every tool below
 targets an accessibility node, so every action the model takes is recordable by
 construction. That is the whole reason discovery can become an artifact at all.
@@ -51,13 +51,13 @@ Important properties of this application:
 - Dropdowns must be operated with select_option on the COMBOBOX node. Clicking an
   option node will fail: a closed dropdown does not render its options.
 - Errors, "record not found", and permission walls all render as ordinary pages.
-  Read the screen text to tell success from failure — do not assume an action
+  Read the screen text to tell success from failure - do not assume an action
   worked because it did not raise.
 
 Work one step at a time. Call exactly one tool per turn. Before each action, say
 briefly why you are taking it. When the goal is achieved, call finish() with the
-values you were asked to read. If you become stuck — the same screen twice with
-no progress, or a control you cannot find — call finish() with success=false and
+values you were asked to read. If you become stuck - the same screen twice with
+no progress, or a control you cannot find - call finish() with success=false and
 explain what blocked you rather than guessing.
 """
 
@@ -96,7 +96,7 @@ TOOLS: list[ToolSpec] = [
         name="select_option",
         description=(
             "Choose an option in a dropdown. Target the dropdown (combobox) node, "
-            "not the option node — a closed dropdown's options cannot be clicked."
+            "not the option node - a closed dropdown's options cannot be clicked."
         ),
         parameters={
             "type": "object",
@@ -150,7 +150,7 @@ class DiscoveryLimits:
 def render_observation(obs: Observation, *, limit: int = 60) -> str:
     """Redacted, compact screen rendering for the model.
 
-    Interactive nodes first — they are what the model can act on — then enough
+    Interactive nodes first - they are what the model can act on - then enough
     surrounding text to read labels and outcomes. Truncated, because a full AX
     dump of a table-heavy screen is mostly noise and crowds out the goal.
     """
@@ -241,7 +241,7 @@ class DiscoveryRun:
                 continue
 
             call = completion.calls[0]
-            # Verbatim echo — see Turn.raw_parts.
+            # Verbatim echo - see Turn.raw_parts.
             turns.append(
                 Turn(
                     role="model",
@@ -264,7 +264,7 @@ class DiscoveryRun:
             # Progress must be measured across *every* document on screen. The
             # top-level URL of an iframe shell is always "/shell", so a signature
             # built from it alone reports "no progress" for a run that is
-            # navigating perfectly well inside the content frame — the loop then
+            # navigating perfectly well inside the content frame - the loop then
             # kills itself three turns after reaching the screen it was asked
             # for. Same class of bug as the route-matching one in the policy
             # engine, and it survived there because nothing exercised a
@@ -302,7 +302,7 @@ class DiscoveryRun:
         trace.ended_at = time.time()
         trace.final_observation = obs
         if trace.status is not TraceStatus.COMPLETED:
-            # A richer signal on failure, per §3.5. Only here, not per step.
+            # A richer signal on failure, per section 3.5. Only here, not per step.
             self.recorder.screenshot(obs.screenshot, "failure")
         self.recorder.event(
             "discovery.result",
@@ -336,7 +336,7 @@ class DiscoveryRun:
         action, output_name = self._to_action(call)
         # Resolve through the surface so the loop's bookkeeping sees the same
         # node the action will act on. Looking it up independently is how a step
-        # succeeds on screen but gets recorded with no target — and an untargeted
+        # succeeds on screen but gets recorded with no target - and an untargeted
         # step compiles into an unusable artifact.
         if action.node_id:
             action.node_id = self.surface.resolve_node_id(action.node_id) or action.node_id
@@ -480,8 +480,8 @@ def looks_like_label(text: str) -> bool:
 
     Labels contain letters, are short, and are not money, dates, or identifiers.
     The check matters more than it looks: anchoring an extraction on a value
-    produces a locator that works for exactly one record — the one used during
-    recording — and fails silently for every other. That failure mode is worse
+    produces a locator that works for exactly one record - the one used during
+    recording - and fails silently for every other. That failure mode is worse
     than not extracting at all, because it looks like success in testing.
     """
     stripped = text.strip().rstrip(":")
@@ -496,7 +496,7 @@ def find_label_for(obs: Observation, node: AXNode) -> str:
     """Best-effort human label for a control or a value.
 
     For an interactive control with an accessible name, that name is the label.
-    Otherwise — a nameless input, or a value cell about to be read — walk
+    Otherwise - a nameless input, or a value cell about to be read - walk
     backwards to the nearest text that *looks like a label*. In a table layout
     that is the cell to its left, which is how the mock app and its real-world
     ancestors are built.
@@ -506,7 +506,7 @@ def find_label_for(obs: Observation, node: AXNode) -> str:
     the balance as its own label, and the resulting locator only ever finds the
     record it was recorded against.
 
-    **Known limit — nearest, not most distinctive.** A nearer but ambiguous label
+    **Known limit - nearest, not most distinctive.** A nearer but ambiguous label
     wins over a farther unique one. On the member screen the accounts grid
     labels a balance "Savings" (the account type) while the summary row labels
     one "Savings Balance"; both are correct for the node they sit beside, but

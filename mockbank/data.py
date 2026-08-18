@@ -1,6 +1,6 @@
 """In-memory fixture data for the mock core-banking system.
 
-Deliberately fake. No real PII, no real account numbers — see brief §9 ground rules.
+Deliberately fake. No real PII, no real account numbers - see brief section 9 ground rules.
 Member numbers are 5 digits; the shapes mimic what a US CU core would expose.
 """
 

@@ -4,7 +4,7 @@ Built on synthetic traces rather than live LLM runs: these assert *compilation*
 properties, and tying them to a model call would make them slow, costly, and
 non-deterministic for no gain.
 
-Most of these guard against silent failures — artifacts that look fine, replay
+Most of these guard against silent failures  -  artifacts that look fine, replay
 successfully against the record they were recorded from, and fail for every
 other input. That is the worst failure mode this system has, because it passes
 testing.
@@ -203,7 +203,7 @@ def test_expectations_prefer_a_url_transition():
 
 def test_an_expectation_never_embeds_a_parameterised_value():
     """Otherwise the artifact silently pins itself to the record it was
-    recorded against — it replays for member 12345 and nobody else."""
+    recorded against  -  it replays for member 12345 and nobody else."""
     trace = make_trace(
         [
             step(
@@ -257,7 +257,7 @@ def test_no_vacuous_value_assertion_when_the_field_already_held_the_value():
 
 def test_extraction_is_anchored_on_a_label_not_on_the_observed_value():
     """The discovery run finds a value node by its content. Recording that as
-    the locator is circular — it would only ever find the recorded record."""
+    the locator is circular  -  it would only ever find the recorded record."""
     read = step(
         3,
         Action(ActionType.READ, node_id="v"),
@@ -305,7 +305,7 @@ def test_side_effects_are_derived_from_observed_risk():
 
 
 def test_a_fresh_recording_is_a_draft():
-    """§3.2 requires artifacts be reviewable, which implies an unreviewed state.
+    """section 3.2 requires artifacts be reviewable, which implies an unreviewed state.
     Unattended replay is gated on approval."""
     trace = make_trace([step(0, Action(ActionType.CLICK, node_id="a"), name="Search",
                              role="button")])
@@ -383,7 +383,7 @@ def test_the_label_beside_a_value_is_preferred_over_one_further_away():
     """Nearest-label selection, which is what actually ships.
 
     Named carefully: an earlier version of this test claimed to prove that an
-    *ambiguous* label is rejected, which it did not — the synthetic screen it
+    *ambiguous* label is rejected, which it did not  -  the synthetic screen it
     used happened to put the distinctive label nearest, so it passed either way.
     A test whose name overstates what it checks is worse than no test, because
     it retires the question.

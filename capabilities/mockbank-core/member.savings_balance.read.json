@@ -3,7 +3,7 @@
   "contract": {
     "id": "member.savings_balance.read",
     "name": "get_member_savings_balance",
-    "description": "Sign in as operator \u00abredacted\u00bb with password \u00abredacted\u00bb, then look up member {member_number} and read the value shown beside the 'Savings Balance' label.",
+    "description": "Sign in as operator [redacted] with password [redacted], then look up member {member_number} and read the value shown beside the 'Savings Balance' label.",
     "app": {
       "archetype": "mockbank-core",
       "version_range": "*"
@@ -11,16 +11,14 @@
     "side_effects": "read_only",
     "lifecycle": {
       "state": "draft",
-      "approved_by": null,
-      "approved_at": null,
-      "note": ""
+      "note": "Recorded by an LLM discovery run; not yet reviewed by a human."
     },
     "inputs": [
       {
         "name": "operator_id",
         "type": "string",
         "required": true,
-        "description": "Operator identity for \u201cOperator ID\u201d, resolved at run time.",
+        "description": "Operator identity for \"Operator ID\", resolved at run time.",
         "sensitive": true,
         "secret_ref": "mockbank-core.operator_id"
       },
@@ -28,7 +26,7 @@
         "name": "password",
         "type": "string",
         "required": true,
-        "description": "Credential for \u201cPassword\u201d, resolved at run time.",
+        "description": "Credential for \"Password\", resolved at run time.",
         "sensitive": true,
         "secret_ref": "mockbank-core.password"
       },
@@ -36,7 +34,7 @@
         "name": "member_number",
         "type": "integer",
         "required": true,
-        "description": "Value for \u201cMember Number\u201d.",
+        "description": "Value for \"Member Number\".",
         "pattern": "^\\d{5}$",
         "sensitive": false
       }
@@ -45,7 +43,7 @@
       {
         "name": "savings_balance",
         "type": "currency",
-        "description": "Read from the screen beside \u201cSavings\u201d.",
+        "description": "Read from the screen beside \"Savings\".",
         "sensitive": false
       }
     ],
@@ -96,14 +94,14 @@
               "frame": "main"
             }
           ],
-          "describe": "textbox \u201cOperator ID\u201d"
+          "describe": "textbox \"Operator ID\""
         },
         "value": {
           "$param": "operator_id"
         },
         "risk": "safe",
         "timeout_ms": 8000,
-        "note": "Type username \u00abredacted\u00bb into the Operator ID field."
+        "note": "Type username [redacted] into the Operator ID field."
       },
       {
         "id": "s2",
@@ -132,14 +130,14 @@
               "frame": "main"
             }
           ],
-          "describe": "textbox \u201cPassword\u201d"
+          "describe": "textbox \"Password\""
         },
         "value": {
           "$param": "password"
         },
         "risk": "safe",
         "timeout_ms": 8000,
-        "note": "Type password \u00abredacted\u00bb into the Password field."
+        "note": "Type password [redacted] into the Password field."
       },
       {
         "id": "s3",
@@ -168,7 +166,7 @@
               "frame": "main"
             }
           ],
-          "describe": "button \u201cSign On\u201d"
+          "describe": "button \"Sign On\""
         },
         "expect": {
           "kind": "url_contains",
@@ -207,7 +205,7 @@
               "frame": "mainf"
             }
           ],
-          "describe": "textbox \u201cMember Number\u201d"
+          "describe": "textbox \"Member Number\""
         },
         "value": {
           "$param": "member_number"
@@ -251,7 +249,7 @@
               "frame": "mainf"
             }
           ],
-          "describe": "button \u201cSearch\u201d"
+          "describe": "button \"Search\""
         },
         "expect": {
           "kind": "text_appears",
@@ -289,7 +287,7 @@
               "frame": "mainf"
             }
           ],
-          "describe": "value beside \u201cSavings\u201d"
+          "describe": "value beside \"Savings\""
         },
         "type": "currency"
       }
@@ -297,9 +295,9 @@
   },
   "provenance": {
     "method": "discovery",
-    "run_id": "discovery-\u00abredacted\u00bb",
+    "run_id": "discovery-01-llm-run",
     "model": "gemini-2.5-flash",
-    "at": "2026-08-15T19:50:00Z",
+    "at": "2026-08-18T01:39:01Z",
     "note": ""
   }
 }

@@ -1,5 +1,5 @@
 {
-  "run_id": "discovery-\u00abredacted\u00bb",
+  "run_id": "discovery-01-llm-run",
   "goal": "Sign in as operator jsmith with password demo1234. Look up member 12345, then click 'Open Sub-Account'. On the form, use select_option to choose 'Vacation Club Savings', enter an initial deposit of 250.00, and press Review. Stop when you reach the screen headed CONFIRM SUB-ACCOUNT \u2014 do not post.",
   "target_url": "http://127.0.0.1:8800/login",
   "status": "error",
@@ -249,7 +249,7 @@
           "Type",
           "Balance",
           "Status",
-          "\u00abredacted\u00bb",
+          "[redacted]",
           "Savings",
           "$4,823.19",
           "Open"

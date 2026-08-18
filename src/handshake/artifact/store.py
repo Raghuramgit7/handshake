@@ -1,7 +1,7 @@
 """Artifact storage: plain JSON files on disk.
 
-No database. "Reviewable" (§3.2) means a human can read and diff it, and a git
-diff of a capability is the most honest review surface available — you can see
+No database. "Reviewable" (section 3.2) means a human can read and diff it, and a git
+diff of a capability is the most honest review surface available - you can see
 exactly which step changed between two recordings of the same flow.
 """
 
