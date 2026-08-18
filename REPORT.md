@@ -21,7 +21,7 @@ every action ─▶ POLICY CHOKEPOINT ─▶ SURFACE ─▶ browser        every
 
 Four decisions shaped the rest:
 
-**Perception is the accessibility tree - not the DOM, not pixels.** section 3.1 steers away from
+**Perception is the accessibility tree - not the DOM, not pixels.** Section 3.1 steers away from
 clean-DOM assumptions, but the deeper reason is that **pixel coordinates are not a durable
 artifact**. A recorded `click(412, 257)` breaks on a different zoom, font stack or tenant
 theme, and the brief guarantees tenants differ in exactly those ways. In a record-once /
@@ -38,11 +38,11 @@ artifacts are not expressible.
 **One policy chokepoint, identical for discovery and replay.** Prompt-level guardrails are
 advisory, and during replay there is no model to instruct.
 
-**Sessions are long-lived objects with an explicit owner.** section 3.6 requires a human to
+**Sessions are long-lived objects with an explicit owner.** Section 3.6 requires a human to
 operate *the same live session*; a surface in a local variable dies when the function
 returns. This decided the process topology, so it was settled first.
 
-**Boundaries:** one process, no queue/DB/cluster (section 7 anti-goals). Artifacts and evidence
+**Boundaries:** one process, no queue/DB/cluster (Section 7 anti-goals). Artifacts and evidence
 are files - "reviewable" means diffable. Playwright is *transport only*; nothing above
 `Surface` imports it or mentions the DOM.
 
@@ -79,15 +79,15 @@ directly as a tool definition.
   ids every render and leaves inputs unnamed - representative, not adversarial. No single
   description covers both a named button and an anonymous textbox. `label_proximity` is the
   workhorse for table-layout forms where the label is a neighbouring cell.
-- **Every step carries its own expectation**, so section 3.3's *"what step, what expected, what
+- **Every step carries its own expectation**, so Section 3.3's *"what step, what expected, what
   observed"* is mechanical. The compiler emits **no** expectation rather than a vacuous
   one: a check that always passes manufactures false confidence.
 - **No observed value is ever stored** - `$param` references and extraction locators only.
   Parameterisation is a *privacy mechanism*, not just an ergonomic one. Asserted against
-  the whole serialised document, not per field; that caught three separate leaks (section 6).
+  the whole serialised document, not per field; that caught three separate leaks (Section 6).
 - **Credentials become `secret_ref`**, and are excluded from the caller-facing tool schema:
   the agent supplies the business input, the runtime supplies identity.
-- **Keyed to app archetype + version range, not tenant** (section 4).
+- **Keyed to app archetype + version range, not tenant** (Section 4).
 - **`draft → approved`** gates unattended replay. Both committed capabilities ship as
   *drafts*: an approval is an assertion by a named person at a point in time, and does not
   travel meaningfully in a repository.
@@ -143,7 +143,7 @@ concept, `frame`, is a preference rather than an identity, so a frameless surfac
 
 A capability belongs to a **vendor product**, keyed on `archetype` + `version_range`;
 tenant appears only as provenance. Keying on tenant means re-recording the same flow
-hundreds of times, which section 3.7 names as the thing to avoid. Divergence is absorbed at three
+hundreds of times, which Section 3.7 names as the thing to avoid. Divergence is absorbed at three
 layers:
 
 1. **Locator ranking** - rebranding changes CSS, not accessible names. Most cosmetic
@@ -208,7 +208,7 @@ on every step while approving - and replay enforces the *reviewed* value rather 
 re-deriving one against a page that may have changed. **Undeclared controls default to
 `elevated`, not `safe`.**
 
-section 3.4 leaves the treatment to us: **irreversible actions are blocked and escalated, not
+Section 3.4 leaves the treatment to us: **irreversible actions are blocked and escalated, not
 flagged.** A flag nobody reads before the money moves is not a control. Demonstrated
 against a real write capability (`member.subaccount.open`, whose last step posts to the
 core and is not idempotent):
@@ -257,9 +257,9 @@ blunt: **a credential in committed evidence survives in git history after you de
 
 | Cut | Why |
 |---|---|
-| Queues, clusters, DB, tenant-management plane | section 7 anti-goals; files and one process are the right size |
+| Queues, clusters, DB, tenant-management plane | Section 7 anti-goals; files and one process are the right size |
 | Desktop `Surface` | Seam is real and the schema needs no change; a working AX/UIA driver is weeks |
-| Console polish, auth, multi-operator routing | section 3.6 permits a mocked console; spend went to the control-transfer model |
+| Console polish, auth, multi-operator routing | Section 3.6 permits a mocked console; spend went to the control-transfer model |
 | UI-drift self-healing | Brief calls drift *secondary*; auto-repair makes the artifact stop describing replay |
 | Assisted LLM recovery on replay | Declined - muddies the determinism claim, the thing I most want crisp |
 | Second tenant variant | Time. Signature overrides tested; end-to-end demo not built |
@@ -275,7 +275,7 @@ artifact was produced. Rather than leave that in a footnote, the schema carries 
 that demonstrably ran, an authored one describes a flow somebody *believes* runs, and a
 reviewer must be able to tell them apart.
 
-**Built as the one stretch goal (section 8).** An agent-facing catalog exposes saved capabilities
+**Built as the one stretch goal (Section 8).** An agent-facing catalog exposes saved capabilities
 as callable tools: `GET /capabilities` renders each artifact's `contract` block as a
 function-calling definition with **no transformation** - the payoff of splitting contract
 from body - and `POST /capabilities/{id}/invoke` runs it and returns the typed result. A
@@ -288,14 +288,15 @@ callable (`409` - a model cannot judge whether a recording was ever reviewed, th
 can); an irreversible capability without a named supervisor is refused (`423`, rather than
 escalating into a void an HTTP caller cannot answer); and a caller offering a credential is
 rejected (`400`), because accepting one would make `secret_ref` decorative. The second
-stretch goal - cross-tenant reuse - was deliberately **not** taken: section 8 allows one or two,
-and section 3.7 says multi-tenant need not be built.
+stretch goal - cross-tenant reuse - was deliberately **not** taken: Section 8 allows one or two,
+and Section 3.7 says multi-tenant need not be built.
 
-**Next, in order:** (1) a second tenant variant, turning section 4 from prose into a passing test;
-(2) enforce declared preconditions at replay - the practical answer to missing idempotency
-keys; (3) the agent-facing capability catalog; (4) multi-run stability scoring to gate
-`draft → approved`; (5) re-record the write capability once quota allows, so both
+**Next, in order:** (1) a second tenant variant, turning Section 4 above from prose into a
+passing test; (2) a fixture `Surface` over a static AX tree, which is what would turn the
+desktop seam from an argument into a passing test; (3) enforce declared preconditions at
+replay - the practical answer to missing idempotency keys; (4) multi-run stability scoring
+to gate `draft → approved`; (5) re-record the write capability once quota allows, so both
 capabilities are observed rather than one asserted.
 
-**Time-box:** roughly two focused days, per section 9. 87 tests - unit tests need no network and
+**Time-box:** roughly two focused days, per Section 9. 97 tests - unit tests need no network and
 no model; the end-to-end suite drives a real browser with injected faults.

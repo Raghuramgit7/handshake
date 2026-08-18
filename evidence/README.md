@@ -1,6 +1,6 @@
 # Evidence
 
-Runs of the end-to-end flow (brief section 6.3). Regenerate with `scripts/make_evidence.sh`.
+Runs of the end-to-end flow (brief Section 6.3). Regenerate with `scripts/make_evidence.sh`.
 
 Each directory holds a structured `run.jsonl` - what happened and *why*, one JSON
 object per line. Failures additionally carry a screenshot and a `final-screen.json`

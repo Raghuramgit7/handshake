@@ -3,7 +3,7 @@
 Running log. Each entry: what was decided, why, and what would change it - including
 the decisions that were wrong first and had to be reversed.
 
-Section numbers (section 3.2, section 3.6, ...) refer to the brief.
+Section numbers (Section 3.2, Section 3.6, ...) refer to the brief unless stated otherwise.
 
 ---
 
@@ -131,11 +131,11 @@ they exist. A screenshot is captured alongside for the model and for evidence, b
 **not** the primary targeting channel.
 
 **Why this ordering.**
-- section 3.1 explicitly says to bias toward what works with no clean DOM. A CSS-selector-first
+- Section 3.1 explicitly says to bias toward what works with no clean DOM. A CSS-selector-first
   design answers a question the brief pre-emptively rejected.
 - The AX tree is the only abstraction that survives all three surfaces in Part 1: modern
   web, legacy frameset web, and native desktop (macOS AX / Windows UIA expose the same
-  role+name+value shape). That makes section 3.7's "what's the seam" question answerable with
+  role+name+value shape). That makes Section 3.7's "what's the seam" question answerable with
   code rather than prose.
 - It is also the closest machine analogue to *what a human operator perceives*, which is
   Part 1's own framing of the problem.
@@ -163,10 +163,18 @@ it is a reliable input-injection and process-management layer, and re-implementi
 over raw CDP would burn budget on something the brief doesn't grade. Use it as a driver;
 keep the abstraction above it.
 
-**Seam proof for section 3.7.** `Surface` is the interface; `PlaywrightWebSurface` is the real
-implementation; a thin second implementation (a mock desktop surface backed by a static
-AX tree fixture) exists solely to prove the seam is real and that replay is not
-web-coupled. Cheap, and it converts a README claim into a passing test.
+**Seam proof for Section 3.7 - planned.** `Surface` is the interface;
+`PlaywrightWebSurface` is the real implementation. The plan was a thin second
+implementation - a mock desktop surface backed by a static AX tree fixture - existing
+solely to prove the seam is real and that replay is not web-coupled. Cheap, and it would
+convert a README claim into a passing test.
+
+**Revised: not built.** It stayed a plan and was cut with the rest of the desktop work
+(REPORT.md Section 7). So the seam is argued from the schema - no URLs in targets, no CSS,
+no coordinates, and `structural_path` is an *accessibility* path rather than an XPath -
+and not demonstrated by a second driver. That leaves it the weakest claim in Section 4 of
+the write-up. The fixture surface is still the cheapest thing that would fix it, which is
+why it sits second on the next-steps list rather than being quietly dropped.
 
 ---
 
@@ -186,7 +194,7 @@ brief.
   README would be the wrong call in front of reviewers who build on this stack.
 - **Provider seam (`LLMClient` protocol).** `complete(messages, tools) -> ToolCall | Text`.
   ~40 lines, one implementation per provider. Justified independent of this incident: the
-  discovery model should not be welded into the agent loop, and section 3.7 asks us to prove the
+  discovery model should not be welded into the agent loop, and Section 3.7 asks us to prove the
   core abstractions don't paint us into a corner. This is a second, cheap demonstration of
   that discipline.
 - **Free-tier risk to design around:** per-minute request caps are the wrong shape for an
@@ -231,7 +239,7 @@ stronger statement of the trade-off than arguing it in the abstract.
 - **Loop:** manual `while stop_reason == "tool_use"` loop rather than the SDK tool runner.
   We need to intercept every tool call at the executor chokepoint for (a) allowlist
   enforcement (P2-F/P3-G), (b) risk classification and confirmation gating (P3-H),
-  (c) trace capture for the recorder, and (d) step/timeout budgets (section 3.1). The tool runner
+  (c) trace capture for the recorder, and (d) step/timeout budgets (Section 3.1). The tool runner
   can technically do this via hooks; owning the loop is simpler to read and to defend, and
   the loop *is* part of what's being graded.
 - **Redaction sits between observation and model context** - the AX tree is scrubbed
@@ -254,12 +262,12 @@ an explicit `control_owner` state machine:
      └── replay ──┘                                     └── done ──> CLOSED
 ```
 
-**Why one process.** section 4 says "simpler is fine if justified." Services buy us nothing at
+**Why one process.** Section 4 says "simpler is fine if justified." Services buy us nothing at
 this scale and cost reviewer comprehension. What actually matters is that the *session*
 outlives any single request - and that is true here.
 
 **Why not `async with async_playwright()` inside a request handler.** It cannot satisfy
-section 3.6 (P2-A). This is the decision that would be most expensive to reverse, so it's made
+Section 3.6 (P2-A). This is the decision that would be most expensive to reverse, so it's made
 first and made explicitly.
 
 ---
@@ -277,7 +285,7 @@ the agent was using.
   ops team is.
 - *noVNC in Docker* is the production-grade answer and far too heavy for this budget.
 - CDP screencast is ~150 lines, genuinely remote, and demonstrates the control-transfer
-  model rather than describing it. section 3.6 says to keep the console minimal but make the
+  model rather than describing it. Section 3.6 says to keep the console minimal but make the
   mechanism real - this lands exactly on that line.
 
 **What we still mock, deliberately** (and will document as mocked): operator
@@ -288,7 +296,7 @@ list; who gets paged is out of scope.
 **Human actions are captured** by recording the forwarded input events against the AX
 node under the cursor at the time - so the handoff produces the same action vocabulary the
 agent uses, and a human-assisted run can in principle be promoted into the artifact.
-Whether we auto-promote is a later decision; capture is unconditional (section 3.6 requires it).
+Whether we auto-promote is a later decision; capture is unconditional (Section 3.6 requires it).
 
 ---
 
@@ -296,7 +304,7 @@ Whether we auto-promote is a later decision; capture is unconditional (section 3
 
 Artifacts as JSON under `capabilities/<app>/<capability>/v<N>.json`; runs under
 `evidence/<run_id>/`. No database. Rationale: "reviewable" (P1-B) means diffable, and a
-reviewer can read the deliverable without running anything. `/evidence/` is where section 4
+reviewer can read the deliverable without running anything. `/evidence/` is where Section 4
 mandates the discovery-run proof lives, so that path is fixed by the brief.
 
 ---
@@ -305,7 +313,7 @@ mandates the discovery-run proof lives, so that path is fixed by the brief.
 
 Part 5's governing rule is **"cut depth, not whole capabilities"** - which inverts the
 normal triage instinct. The cut dimension is *within* each requirement, never *across*
-them. No requirement in section 3 is ever allowed to reach zero.
+them. No requirement in Section 3 is ever allowed to reach zero.
 
 **Build order follows from this.** Build the *thinnest possible working thread through all
 seven* first - even if every piece is embarrassing - then spend the remaining budget
@@ -496,7 +504,7 @@ rebuilds an artifact from a saved trace. Two reasons this earns its place:
 
 ## D-015 - Control transfer is a state machine, not a flag
 
-Brief section 3.6 requires the human to operate *"the same live session the automation was
+Brief Section 3.6 requires the human to operate *"the same live session the automation was
 using - not a fresh one"*. That single sentence decides the process topology: a surface
 held in a local variable dies when the function returns, leaving nothing to take over.
 So a session is a long-lived object with an explicit owner.
@@ -548,9 +556,9 @@ driven a flow long enough to expose them.
 `f"{obs.url}|{len(obs.nodes)}"`. In an iframe shell the top-level URL is permanently
 `/shell`, so a run navigating perfectly well inside the content frame reported "same
 screen" and killed itself three turns after arriving where it was asked to go. This is the
-*same* mistake as the route-matching bug in the policy engine (D-?, Phase 8) - the
-top-level URL is not the screen - and it survived in a second place because the fix was
-applied where the symptom appeared rather than everywhere the assumption lived.
+*same* mistake as the Phase 8 route-matching bug in the policy engine - the top-level URL
+is not the screen - and it survived in a second place because the fix was applied where
+the symptom appeared rather than everywhere the assumption lived.
 
 **2. Provider throttling counted as the agent failing.** The 429 backoff was widened for
 the free tier, so a run legitimately spends minutes asleep. That time was charged against
@@ -574,8 +582,8 @@ does not.
 
 So the write capability stays **hand-authored**, and says so in its `provenance` block.
 The distinction between an observed flow and an asserted one is exactly why that field
-exists (D-?), and using it is better than three more attempts. Re-recording remains a
-one-command job on a paid key.
+exists (REPORT.md Section 7), and using it is better than three more attempts.
+Re-recording remains a one-command job on a paid key.
 
 **The transferable point:** the value of that exercise was not the artifact it failed to
 produce. It was that a longer flow is a different test - three bugs had been sitting behind
