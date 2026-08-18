@@ -213,8 +213,12 @@ class DiscoveryRun:
         last_signature = ""
 
         for index in range(self.limits.max_steps):
-            if time.monotonic() > deadline:
+            # Exclude time the provider made us wait. The budget is for the
+            # agent's own progress; rate-limit sleeps are not the agent failing.
+            waited = float(getattr(self.llm, "waited_s", 0.0))
+            if time.monotonic() > deadline + waited:
                 trace.status = TraceStatus.TIMEOUT
+                self.recorder.event("discovery.timeout", provider_wait_s=round(waited, 1))
                 break
 
             completion = await self._decide(turns, trace)
@@ -257,7 +261,15 @@ class DiscoveryRun:
             step, obs = await self._execute(index, call, obs, trace)
             trace.steps.append(step)
 
-            signature = f"{obs.url}|{len(obs.nodes)}"
+            # Progress must be measured across *every* document on screen. The
+            # top-level URL of an iframe shell is always "/shell", so a signature
+            # built from it alone reports "no progress" for a run that is
+            # navigating perfectly well inside the content frame — the loop then
+            # kills itself three turns after reaching the screen it was asked
+            # for. Same class of bug as the route-matching one in the policy
+            # engine, and it survived there because nothing exercised a
+            # multi-screen flow until the write capability did.
+            signature = "|".join(obs.routes()) + f"|{len(obs.nodes)}"
             stalled = stalled + 1 if signature == last_signature else 0
             last_signature = signature
             if stalled >= self.limits.stall_limit:
@@ -359,7 +371,7 @@ class DiscoveryRun:
             action,
             current_url=obs.url,
             control_name=node.name if node else "",
-            routes=obs.routes(),
+            routes=obs.routes(node),
         )
         # No declared_risk here: during discovery there is no artifact yet, so the
         # archetype config is the authority. The resulting class is recorded on

@@ -145,14 +145,26 @@ class Observation:
     #: check that reads only `url` therefore asks the wrong question — which is
     #: how a declared, route-scoped safety rule silently failed to match.
     frame_urls: list[str] = field(default_factory=list)
+    #: frame label -> that document's URL. Lets a control be classified against
+    #: the document it lives in rather than against whatever the shell happens
+    #: to be showing, which races while a child frame is still navigating.
+    frame_map: dict[str, str] = field(default_factory=dict)
     # PNG bytes. Carried for model context, tie-breaking between ambiguous
     # nodes, and failure evidence — never for targeting.
     screenshot: bytes | None = None
     captured_at: float = 0.0
 
-    def routes(self) -> list[str]:
-        """Every URL currently on screen, for policy and signature matching."""
-        return [self.url, *self.frame_urls] if self.frame_urls else [self.url]
+    def routes(self, node: "AXNode | None" = None) -> list[str]:
+        """URLs to match a policy or signature rule against.
+
+        Given a node, its own document comes first: a control is governed by the
+        screen it is on, not by whichever sibling frame finished loading last.
+        Without a node, every document on screen is offered.
+        """
+        every = [self.url, *self.frame_urls] if self.frame_urls else [self.url]
+        if node is not None and (own := self.frame_map.get(node.frame)):
+            return [own, *[u for u in every if u != own]]
+        return every
 
     def by_id(self, node_id: str) -> AXNode | None:
         return next((n for n in self.nodes if n.node_id == node_id), None)

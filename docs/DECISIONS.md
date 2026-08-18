@@ -534,3 +534,49 @@ ownership, recorded actions — is not mocked.
 handoff, since it only works if the operator is sitting at that machine; noVNC in a
 container is the production answer and far too heavy for this budget. CDP screencast plus
 input forwarding is a few hundred lines and genuinely remote.
+
+---
+
+## D-016 — Three bugs found by trying to re-record a longer flow
+
+An attempt to re-record the write capability (10 steps, vs the read capability's 6)
+failed three times, each for a different reason. None of the reasons was the flow. All
+three had been latent since earlier phases and were invisible because nothing had yet
+driven a flow long enough to expose them.
+
+**1. The stall detector could not see progress.** Its signature was
+`f"{obs.url}|{len(obs.nodes)}"`. In an iframe shell the top-level URL is permanently
+`/shell`, so a run navigating perfectly well inside the content frame reported "same
+screen" and killed itself three turns after arriving where it was asked to go. This is the
+*same* mistake as the route-matching bug in the policy engine (D-?, Phase 8) — the
+top-level URL is not the screen — and it survived in a second place because the fix was
+applied where the symptom appeared rather than everywhere the assumption lived.
+
+**2. Provider throttling counted as the agent failing.** The 429 backoff was widened for
+the free tier, so a run legitimately spends minutes asleep. That time was charged against
+the agent's own deadline, converting working runs into `TIMEOUT`. A timeout exists to catch
+a model going in circles; it should not punish a run for the provider's rate limiting. The
+client now tracks `waited_s` and the loop subtracts it.
+
+**3. Risk was classified against the wrong document.** A control was classified using
+whatever URL the shell happened to be showing, which races while a child frame is still
+navigating — so a plain navigation link intermittently classified as `elevated`. Safe
+(fail-closed), but wrong, and it would have made recovery needlessly refuse to replay a
+harmless step. Observations now carry `frame_map`, and a node is classified against **its
+own document**. Confirmed fixed: the link now classifies `safe` consistently.
+
+### And the reason to stop
+
+After those fixes the run still timed out — at 602 seconds for 8 steps, roughly 75s per
+step, nearly all of it asleep on rate limits. That is not a defect to fix: the free tier
+cannot sustain a ten-step agentic run. The six-step read capability completes; this one
+does not.
+
+So the write capability stays **hand-authored**, and says so in its `provenance` block.
+The distinction between an observed flow and an asserted one is exactly why that field
+exists (D-?), and using it is better than three more attempts. Re-recording remains a
+one-command job on a paid key.
+
+**The transferable point:** the value of that exercise was not the artifact it failed to
+produce. It was that a longer flow is a different test — three bugs had been sitting behind
+a six-step happy path, and only a ten-step one flushed them out.

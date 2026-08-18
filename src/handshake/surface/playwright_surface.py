@@ -139,10 +139,12 @@ class PlaywrightWebSurface:
 
         nodes: list[AXNode] = []
         frame_urls: list[str] = []
+        frame_map: dict[str, str] = {}
         for frame_id, frame_label, frame_url in await self._frames(cdp):
             nodes.extend(await self._frame_nodes(cdp, frame_id, frame_label))
             if frame_url:
                 frame_urls.append(frame_url)
+                frame_map[frame_label] = frame_url
 
         shot: bytes | None = None
         if screenshot:
@@ -156,6 +158,7 @@ class PlaywrightWebSurface:
             title=await self._page.title(),
             nodes=nodes,
             frame_urls=frame_urls,
+            frame_map=frame_map,
             screenshot=shot,
             captured_at=time.time(),
         )

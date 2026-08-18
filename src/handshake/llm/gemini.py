@@ -92,6 +92,12 @@ class GeminiClient:
         # Once a conversation has fallen back, it stays on that model. See
         # `complete` for why this is correctness, not an optimisation.
         self._pinned: str | None = None
+        #: Cumulative seconds spent sleeping on rate limits and overload. The
+        #: agent loop subtracts this from its own deadline: a timeout exists to
+        #: catch a model that is going in circles, not to punish a run for the
+        #: provider's throttling. Without this, widening the 429 backoff (which
+        #: the free tier requires) silently converts working runs into timeouts.
+        self.waited_s: float = 0.0
 
     async def complete(
         self,
@@ -192,7 +198,9 @@ class GeminiClient:
                     raise last
                 # Jittered backoff: free-tier limits are per-minute, so
                 # synchronised retries from a tight loop make things worse.
-                await asyncio.sleep(delay + random.uniform(0, 0.75))
+                nap = delay + random.uniform(0, 0.75)
+                self.waited_s += nap
+                await asyncio.sleep(nap)
                 delay *= 2
 
         raise LLMUnavailable(f"{model}: retries exhausted")  # pragma: no cover

@@ -341,7 +341,7 @@ class ReplayEngine:
             # rather than re-classifying against a page that may have changed
             # since the review.
             declared_risk=Risk(step.risk),
-            routes=obs.routes(),
+            routes=obs.routes(node),
         )
         if verdict.decision is Decision.BLOCK:
             report.error = verdict.reason
