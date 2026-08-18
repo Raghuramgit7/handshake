@@ -123,7 +123,7 @@ async def invoke(capability_id: str, request: InvokeRequest = Body(...)) -> dict
     """
     import asyncio
 
-    from handshake.evidence.recorder import RunRecorder, new_run_id
+    from handshake.evidence.recorder import RunRecorder, evidence_target
     from handshake.policy.archetype import mockbank_safety
     from handshake.policy.engine import PolicyEngine, default_policy
     from handshake.replay.engine import MissingInput, ReplayEngine, ReplayOptions
@@ -162,7 +162,8 @@ async def invoke(capability_id: str, request: InvokeRequest = Body(...)) -> dict
             "human can take the session.",
         )
 
-    recorder = RunRecorder(run_id=new_run_id("invoke"), kind="replay")
+    invoke_id, invoke_root = evidence_target("invoke")
+    recorder = RunRecorder(run_id=invoke_id, kind="replay", root=invoke_root)
     secrets = {"operator_id": "jsmith", "password": "demo1234"}
     recorder.register_secrets(*secrets.values())
     surface = await PlaywrightWebSurface.launch(headless=True)

@@ -20,8 +20,11 @@ venv/
 .DS_Store
 
 # Evidence is a deliverable and IS committed (see /evidence/).
-# Scratch runs are not.
+# Scratch runs are not: anything not named by scripts/make_evidence.sh lands
+# in _scratch, so running the demo never dirties the committed set.
 /evidence/_scratch/
+# Intervention records are per-run state, written by handoff-demo.
+/evidence/interventions/
 
 # Local tooling config — not part of the deliverable.
 .claude/

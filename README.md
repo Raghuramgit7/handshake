@@ -111,16 +111,20 @@ interesting runs are these:
 
 ```bash
 CAP=capabilities/mockbank-core/member.savings_balance.read.json
-R="./.venv/bin/python -m handshake.cli replay $CAP"
-F="curl -s -X POST http://127.0.0.1:8800/_admin/fault"
+FAULT=http://127.0.0.1:8800/_admin/fault
 
-$R -p member_number=99999                       # BUSINESS_OUTCOME MEMBER_NOT_FOUND
-$R -p member_number=34567                       # BUSINESS_OUTCOME PERMISSION_DENIED
-$R -p member_number=abc                         # REJECTED at the boundary
-$F/clear >/dev/null; $F"?expire_session=true" >/dev/null; $R -p member_number=12345   # recovers
-$F/clear >/dev/null; $F"?interstitial=true"   >/dev/null; $R -p member_number=12345   # dismisses
-$F/clear >/dev/null; $F"?app_error=true"      >/dev/null; $R -p member_number=12345   # hard failure
-$F/clear >/dev/null
+replay() { ./.venv/bin/python -m handshake.cli replay "$CAP" "$@"; }
+fault()  { curl -s -X POST "$FAULT/clear" >/dev/null
+           if [ -n "${1:-}" ]; then curl -s -X POST "$FAULT?$1" >/dev/null; fi; }
+
+replay -p member_number=99999    # BUSINESS_OUTCOME MEMBER_NOT_FOUND
+replay -p member_number=34567    # BUSINESS_OUTCOME PERMISSION_DENIED
+replay -p member_number=abc      # REJECTED at the boundary
+
+fault expire_session=true ; replay -p member_number=12345   # detects, recovers, completes
+fault interstitial=true   ; replay -p member_number=12345   # dismisses, carries on
+fault app_error=true      ; replay -p member_number=12345   # stops, does not retry
+fault                                                       # clear
 ```
 
 ### 5. Escalation and live handoff
@@ -141,16 +145,21 @@ exact screen that stopped it. Act, then hand back; automation re-observes and re
 
 ```bash
 CAP=capabilities/mockbank-core/member.subaccount.open.json
-ARGS="-p member_number=12345 -p product=Vacation Club Savings -p initial_deposit=250.00"
+open_subaccount() {
+  ./.venv/bin/python -m handshake.cli replay "$CAP" \
+    -p member_number=12345 \
+    -p "product=Vacation Club Savings" \
+    -p initial_deposit=250.00 "$@"
+}
 
-./.venv/bin/python -m handshake.cli approve $CAP --by "your name"
+./.venv/bin/python -m handshake.cli approve "$CAP" --by "your name"
 
 # Unattended: runs all nine safe steps, then stops at the irreversible one.
-./.venv/bin/python -m handshake.cli replay $CAP $ARGS
+open_subaccount
 curl -s http://127.0.0.1:8800/_admin/postings     # → [] - nothing was committed
 
 # Supervised: an irreversible step runs only with a named human accountable.
-./.venv/bin/python -m handshake.cli replay $CAP $ARGS --supervised "your name"
+open_subaccount --supervised "your name"
 curl -s http://127.0.0.1:8800/_admin/postings     # → one posting
 ```
 
@@ -200,12 +209,17 @@ not the model.*
 ./scripts/make_evidence.sh --replay-only  # deterministic runs only, no key needed
 ```
 
+The script names each run it produces, so it rewrites `evidence/<name>/` in place.
+Runs started any other way - including every command above - land in
+`evidence/_scratch/`, which is gitignored. Following this demo therefore leaves the
+committed evidence set untouched and `git status` clean.
+
 ---
 
 ## Tests
 
 ```bash
-./.venv/bin/python -m pytest -q          # 97 tests
+./.venv/bin/python -m pytest -q          # 99 tests
 ./.venv/bin/python -m pytest -q tests/test_end_to_end.py   # real browser + injected faults
 ```
 

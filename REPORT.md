@@ -298,5 +298,5 @@ replay - the practical answer to missing idempotency keys; (4) multi-run stabili
 to gate `draft → approved`; (5) re-record the write capability once quota allows, so both
 capabilities are observed rather than one asserted.
 
-**Time-box:** roughly two focused days, per Section 9. 97 tests - unit tests need no network and
+**Time-box:** roughly two focused days, per Section 9. 99 tests - unit tests need no network and
 no model; the end-to-end suite drives a real browser with injected faults.

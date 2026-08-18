@@ -19,6 +19,7 @@ Two rules shape this module:
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -27,6 +28,11 @@ from typing import IO, Any
 from handshake.policy.redaction import REDACTED, scrub
 
 EVIDENCE_ROOT = Path("evidence")
+#: Ad-hoc runs land here instead of beside the committed set. ``evidence/`` is
+#: itself a deliverable (Section 6.3), so a reviewer running the demo should not
+#: have to tell our curated runs apart from the ones they just produced.
+#: Gitignored.
+SCRATCH_ROOT = EVIDENCE_ROOT / "_scratch"
 
 
 @dataclass(slots=True)
@@ -114,3 +120,32 @@ class RunRecorder:
 
 def new_run_id(kind: str) -> str:
     return f"{kind}-{time.strftime('%Y%m%d-%H%M%S')}"
+
+
+def evidence_target(kind: str) -> tuple[str, Path]:
+    """Decide where this run's evidence belongs.
+
+    ``HANDSHAKE_EVIDENCE_RUN`` names a run that is part of the committed set;
+    ``scripts/make_evidence.sh`` sets it per run so the deliverable is produced
+    by the script under its final name, rather than by renaming timestamped
+    directories afterwards. A rename step that happens by hand is a rename step
+    that eventually gets forgotten - which is how an unnamed run ended up
+    committed once already.
+
+    Everything else is a scratch run and stays out of the deliverable.
+    """
+    named = os.environ.get("HANDSHAKE_EVIDENCE_RUN", "").strip()
+    if named:
+        return named, EVIDENCE_ROOT
+    return new_run_id(kind), SCRATCH_ROOT
+
+
+def evidence_dir(run_id: str) -> Path:
+    """Where a run with this id was written.
+
+    Named runs sit beside the committed set; everything else is scratch. Derived
+    from the id rather than threaded back out of the recorder, so a caller that
+    only holds a result can still say where to look.
+    """
+    named = EVIDENCE_ROOT / run_id
+    return named if named.exists() else SCRATCH_ROOT / run_id

@@ -15,6 +15,12 @@ from handshake.artifact.schema import (
     StrategyKind,
     Target,
 )
+from handshake.evidence.recorder import (
+    EVIDENCE_ROOT,
+    SCRATCH_ROOT,
+    evidence_dir,
+    evidence_target,
+)
 from handshake.replay.engine import matches
 from handshake.replay.resolver import resolve
 from handshake.replay.result import ReplayResult, ResultKind
@@ -275,3 +281,27 @@ def test_the_recorder_scrubs_regulated_patterns_without_being_told(tmp_path):
     log = (tmp_path / "t2" / "run.jsonl").read_text()
     assert "0001-12345-S01" not in log
     assert "123-45-6789" not in log
+
+
+def test_ad_hoc_runs_stay_out_of_the_committed_evidence_set(monkeypatch):
+    """``evidence/`` is a deliverable, so a demo run must not add to it.
+
+    The failure this prevents is not a crash - it is a reviewer running the
+    README and finding our curated evidence directory full of their own runs,
+    with one un-renamed leftover already committed by the same mistake.
+    """
+    monkeypatch.delenv("HANDSHAKE_EVIDENCE_RUN", raising=False)
+    run_id, root = evidence_target("replay")
+
+    assert root == SCRATCH_ROOT
+    assert run_id.startswith("replay-")
+    assert evidence_dir(run_id) == SCRATCH_ROOT / run_id
+
+
+def test_a_named_run_lands_beside_the_committed_set(monkeypatch, tmp_path):
+    """``make_evidence.sh`` names each run, so the deliverable is produced
+    under its final name rather than renamed by hand afterwards."""
+    monkeypatch.setenv("HANDSHAKE_EVIDENCE_RUN", "replay-01-success")
+    run_id, root = evidence_target("replay")
+
+    assert (run_id, root) == ("replay-01-success", EVIDENCE_ROOT)

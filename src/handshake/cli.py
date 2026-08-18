@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-from pathlib import Path
 
 import httpx
 import typer
@@ -20,7 +19,7 @@ from handshake.artifact.store import artifact_path, load_artifact, save_artifact
 from handshake.compiler.compile import Compiler
 from handshake.discovery.loop import DiscoveryLimits, DiscoveryRun
 from handshake.discovery.trace import Trace
-from handshake.evidence.recorder import RunRecorder, new_run_id
+from handshake.evidence.recorder import RunRecorder, evidence_dir, evidence_target
 from handshake.llm.gemini import GeminiClient
 from handshake.policy.archetype import mockbank_safety
 from handshake.policy.engine import PolicyEngine, default_policy
@@ -52,7 +51,7 @@ def discover(
         typer.echo(f"outputs: {json.dumps(trace.outputs)}")
     if trace.summary:
         typer.echo(f"summary: {trace.summary}")
-    typer.echo(f"evidence: evidence/{trace.run_id}/")
+    typer.echo(f"evidence: {evidence_dir(trace.run_id)}/")
 
     if not trace.succeeded:
         raise typer.Exit(1)
@@ -72,8 +71,8 @@ def discover(
 
 
 async def _discover(*, goal: str, url: str, headless: bool, max_steps: int):
-    run_id = new_run_id("discovery")
-    recorder = RunRecorder(run_id=run_id, kind="discovery")
+    run_id, root = evidence_target("discovery")
+    recorder = RunRecorder(run_id=run_id, kind="discovery", root=root)
     # The goal is free text a human typed and routinely names credentials.
     for token in goal.split():
         if len(token) >= 8 and any(c.isdigit() for c in token) and token.isalnum():
@@ -107,7 +106,7 @@ def recompile(
     discovery run. It also makes compiler changes reviewable: re-compile the
     same trace and diff the two artifacts.
     """
-    path = Path("evidence") / run_id / "trace.json"
+    path = evidence_dir(run_id) / "trace.json"
     if not path.exists():
         typer.secho(f"no trace at {path}", fg=typer.colors.RED)
         raise typer.Exit(1)
@@ -231,14 +230,14 @@ def replay(
         typer.echo("")
         for name, value in result.outputs.items():
             typer.echo(f"  {name} = {value}")
-    typer.echo(f"\nevidence: evidence/{result.run_id}/")
+    typer.echo(f"\nevidence: {evidence_dir(result.run_id)}/")
     raise typer.Exit(0 if result.ok else 2)
 
 
 async def _replay(*, capability, inputs, url, tenant, headless, allow_draft, supervised=""):
     artifact = load_artifact(capability)
-    run_id = new_run_id("replay")
-    recorder = RunRecorder(run_id=run_id, kind="replay")
+    run_id, root = evidence_target("replay")
+    recorder = RunRecorder(run_id=run_id, kind="replay", root=root)
     secrets = {"operator_id": "jsmith", "password": "demo1234"}
     recorder.register_secrets(*secrets.values())
     surface = await PlaywrightWebSurface.launch(headless=headless)
@@ -293,7 +292,8 @@ async def _handoff_demo(*, capability: str, url: str, port: int) -> None:
     # Recovery is then forbidden from replaying it, so an expiry escalates.
     artifact.body.steps[2].risk = "elevated"
 
-    recorder = RunRecorder(run_id=new_run_id("handoff"), kind="replay")
+    handoff_id, handoff_root = evidence_target("handoff")
+    recorder = RunRecorder(run_id=handoff_id, kind="replay", root=handoff_root)
     secrets = {"operator_id": "jsmith", "password": "demo1234"}
     recorder.register_secrets(*secrets.values())
     surface = await PlaywrightWebSurface.launch(headless=True)
@@ -384,7 +384,7 @@ def serve(
 @app.command("show-evidence")
 def show_evidence(run_id: str = typer.Argument(..., help="e.g. discovery-20260814-120000")) -> None:
     """Print a run's structured log."""
-    path = Path("evidence") / run_id / "run.jsonl"
+    path = evidence_dir(run_id) / "run.jsonl"
     if not path.exists():
         typer.secho(f"no evidence at {path}", fg=typer.colors.RED)
         raise typer.Exit(1)
