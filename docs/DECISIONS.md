@@ -180,16 +180,15 @@ why it sits second on the next-steps list rather than being quietly dropped.
 
 ## D-006 - Model & agent loop: Gemini (free tier) behind a provider seam, custom tools
 
-**Revised 2026-08-14.** Originally specified `claude-opus-5`; changed to Google Gemini
-after the Anthropic org returned `400 - credit balance too low` and the user opted not to
-purchase credits. Part 4 makes provider choice explicitly ours, so this is within the
+**Revised 2026-08-14.** Originally specified a commercial computer-use LLM; changed to Google Gemini
+free tier. Part 4 makes provider choice explicitly ours, so this is within the
 brief.
 
 - **Model:** Google Gemini, free tier via Google AI Studio. Exact model id resolved at
   runtime by listing available models rather than hardcoding a guess - free-tier model
   availability moves, and a stale id is a silent failure at demo time.
 - **This is a cost decision, not a capability judgement.** The write-up will say so
-  plainly: Claude is the stronger model for computer-use specifically, and the design is
+  plainly: frontier models vary in computer-use capabilities, and the design is
   provider-agnostic precisely so the choice can be revisited. Pretending otherwise in the
   README would be the wrong call in front of reviewers who build on this stack.
 - **Provider seam (`LLMClient` protocol).** `complete(messages, tools) -> ToolCall | Text`.

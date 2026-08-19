@@ -5,7 +5,7 @@ path - never calls an LLM at all, so the model is confined to one component and
 sits behind an interface narrow enough to swap.
 
 That is not a hypothetical benefit here. This project ships against Gemini for
-cost reasons (docs/DECISIONS.md D-006), while Claude is the stronger model for
+cost reasons (docs/DECISIONS.md D-006), while other frontier models are effective for
 computer-use specifically; keeping the choice reversible is the honest way to
 hold that position.
 """
